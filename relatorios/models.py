@@ -155,7 +155,7 @@ class PlanilhaEnviada(models.Model):
         verbose_name_plural = "planilhas enviadas"
 
     def __str__(self):
-        return f"{self.nome_original} ({self.enviada_em:%d/%m/%Y %H:%M})"
+        return f"{self.nome_original} ({timezone.localtime(self.enviada_em):%d/%m/%Y %H:%M})"
 
     def abas(self):
         return self.leitura.get("abas", {})

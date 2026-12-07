@@ -99,6 +99,12 @@ td.acoes { text-align: right; white-space: nowrap; }
 .entrar input { max-width: none; }
 .entrar .botao { width: 100%; margin-top: .5rem; }
 @media (max-width: 760px) {
+  .topo .barra { gap: .5rem 1rem; }
+  .topo .quem { margin-left: auto; }
+  .topo nav { order: 3; flex: 0 0 100%; flex-wrap: nowrap; overflow-x: auto; gap: 1.1rem; padding-bottom: .2rem; }
+  .topo nav a { white-space: nowrap; }
+  table { display: block; overflow-x: auto; }
+  td { white-space: nowrap; }
   .duas, .obra-topo { grid-template-columns: 1fr; }
   .filtros form { margin-left: 0; width: 100%; }
   th:nth-child(n+4):not(.acoes), td:nth-child(n+4):not(.acoes) { display: none; }

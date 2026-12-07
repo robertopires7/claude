@@ -245,7 +245,7 @@ def relatorio_fotos(request, pk):
         return redirect("relatorio_revisar", pk=rel.pk)
 
     return render(request, "relatorios/relatorio_fotos.html", {
-        "rel": rel, "fotos": rel.fotos.all(), "limite": settings.FOTOS_POR_TIPO,
+        "rel": rel, "fotos": rel.fotos.order_by("id"), "limite": settings.FOTOS_POR_TIPO,
     })
 
 
