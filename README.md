@@ -85,13 +85,13 @@ Teste a restauração num banco separado antes de precisar dela de verdade.
 
 ## Trocar o logo e a fonte
 
-- Logo: substituir `relatorios/pdf/logo.png` (PDF) e `relatorios/static/relatorios/logo.png` (telas). O logo atual é **provisório**.
+- Logo: `relatorios/pdf/logo.png` (PDF) e `relatorios/static/relatorios/logo.png` (telas). É o logo oficial, confirmado pelo Roberto em 07/12/2026.
 - Fonte: Inter é **provisória**. A fonte oficial da Tavolaro entra em `relatorios/pdf/fontes/` e `relatorios/static/relatorios/fontes/`.
 - Mudança visual no PDF depois que o sistema estiver em uso vai numa pasta nova (`relatorios/pdf/v2/`) e em `VERSAO_ATUAL` em `relatorios/servicos/pdf.py`, para os relatórios antigos continuarem iguais.
 
 ## Limitações conhecidas
 
-- Logo e fonte provisórios até o envio dos oficiais.
+- Fonte provisória (Inter) até o envio da oficial.
 - Relatórios antigos feitos fora do sistema entram como PDF anexado à obra; o sistema não lê esses PDFs.
 - A obra é ligada à planilha pelo nome da aba. Se o engenheiro renomear a aba, é preciso atualizar o cadastro da obra.
 - Fotos são guardadas já otimizadas (lado maior até 2500 px), não o original da câmera.
