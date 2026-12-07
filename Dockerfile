@@ -11,4 +11,4 @@ COPY . .
 RUN AMBIENTE=desenvolvimento python manage.py collectstatic --noinput
 USER app
 EXPOSE 8000
-CMD ["sh", "-c", "python manage.py migrate --noinput && gunicorn config.wsgi --bind 0.0.0.0:8000 --workers 2 --threads 4 --timeout 180"]
+CMD ["sh", "-c", "python manage.py migrate --noinput && python manage.py garantir_admin && python manage.py processar_fila && gunicorn config.wsgi --bind 0.0.0.0:${PORT:-8000} --workers 1 --threads 4 --timeout 180"]

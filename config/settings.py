@@ -145,7 +145,7 @@ if ARMAZENAMENTO == "s3":
             "region_name": os.environ.get("S3_REGION") or None,
             "access_key": os.environ["S3_ACCESS_KEY_ID"],
             "secret_key": os.environ["S3_SECRET_ACCESS_KEY"],
-            "default_acl": "private",
+            "default_acl": None,  # o bucket já é privado; o R2 da Cloudflare não usa ACL
             "querystring_auth": True,
             "querystring_expire": 300,
             "file_overwrite": False,

@@ -289,3 +289,16 @@ class TestContas:
         senha = saida.getvalue().split("Senha provisória: ")[1].strip()
         u = Usuario.objects.get(email="pessoa@teste.local")
         assert u.cadastra_obras and not u.eh_admin and u.check_password(senha)
+
+
+def test_garantir_admin(db, monkeypatch):
+    from django.core.management import call_command
+
+    call_command("garantir_admin")  # sem variáveis: não faz nada
+    assert not Usuario.objects.exists()
+    monkeypatch.setenv("ADMIN_EMAIL", "Chefe@Teste.local")
+    monkeypatch.setenv("ADMIN_SENHA_INICIAL", "senha-inicial-forte")
+    call_command("garantir_admin")
+    call_command("garantir_admin")  # segunda vez não duplica nem muda a senha
+    u = Usuario.objects.get()
+    assert u.email == "chefe@teste.local" and u.eh_admin and u.check_password("senha-inicial-forte")

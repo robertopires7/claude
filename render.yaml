@@ -1,0 +1,38 @@
+# Blueprint do Render (plano grátis). Os valores marcados sync: false são preenchidos no painel.
+services:
+  - type: web
+    name: tavolaro-relatorios
+    runtime: docker
+    plan: free
+    branch: claude/fervent-heisenberg-nr9xw5
+    envVars:
+      - key: AMBIENTE
+        value: producao
+      - key: SECRET_KEY
+        generateValue: true
+      - key: ALLOWED_HOSTS
+        value: tavolaro.r2bagency.com,tavolaro-relatorios.onrender.com
+      - key: CSRF_TRUSTED_ORIGINS
+        value: https://tavolaro.r2bagency.com,https://tavolaro-relatorios.onrender.com
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_SSL
+        value: "true"
+      - key: ARMAZENAMENTO
+        value: s3
+      - key: S3_BUCKET
+        value: tavolaro-relatorios
+      - key: S3_REGION
+        value: auto
+      - key: S3_ENDPOINT_URL
+        sync: false
+      - key: S3_ACCESS_KEY_ID
+        sync: false
+      - key: S3_SECRET_ACCESS_KEY
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_NOME
+        value: Roberto
+      - key: ADMIN_SENHA_INICIAL
+        sync: false
