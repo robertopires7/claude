@@ -4,6 +4,8 @@ Data: 07/12/2026 · Revisão 2 (com os arquivos reais)
 Base: comando versão 2 + adendo de histórico por obra.
 Status: **parado, aguardando aprovação do Roberto.** Nenhum código de produto foi escrito.
 
+> **Regra definida pelo Roberto em 07/12/2026:** as planilhas não são alteradas e o relatório segue **exatamente** o que está nos relatórios atuais. É assim que a Tavolaro trabalha. O sistema só automatiza a montagem; não reinterpreta, não corrige e não resume os dados.
+
 Arquivos analisados:
 - `1_CRONOGRAMAS_COMPLETOS_TMT_1_1.xlsx` (planilha do engenheiro)
 - `RELATÓRIO DE FOTOS DA EVOLUÇÃO DE OBRA - LEO E MAIARA Q38 L01.xlsx` (planilha de fotos da Lorena)
@@ -34,29 +36,19 @@ Confirmações que os arquivos trouxeram:
 - Cabeçalho (linhas 1 a 6): custo total de mão de obra, nome da obra com o condomínio entre parênteses, encarregado, prazo, data de início e entrega (tudo num texto só, ex.: `DATA INÍCIO: 20/04/2026 DATA ENTREGA: 20/08/2026`), status do cronograma.
 - Corpo: cerca de 50 etapas principais, cada uma com subitens. Colunas B a F são as que vão para o cliente. Colunas H em diante são uso interno: pedido de material, custo por etapa, pesos, medições quinzenais em reais.
 
-### Problemas encontrados (importantes para o leitor do sistema)
-1. **A aba `R12` tem layout diferente:** tudo uma linha acima, sem a coluna A de marcação e sem pesos. O leitor não pode depender de linha ou coluna fixa.
-2. **A marcação de etapa/subitem está desalinhada** na metade de baixo das abas. Exemplo na aba UALACE: a linha "ARREMATES" está marcada como etapa principal 14, e "REBOCO INTERNO (2° PAVIMENTO)", que é etapa principal, está marcada como subitem 14.1. **Esse erro já aparece no PDF que vai para o cliente hoje** (ex.: "13 ALVENARIA PLATIBANDA", "16 CONCRETAGEM" como se fossem etapas). Solução: o sistema identifica etapa principal por ter data de início, e não pela marcação. Testei assim e as 6 abas fecharam com 50 a 53 etapas cada, batendo com o item "ENTREGA".
-3. **Vários cabeçalhos estão vazios** (UALACE, R13, R12, BRUNO não têm prazo nem data de entrega no cabeçalho). A data de entrega existe na linha "ENTREGA" no fim da aba; o sistema usa essa.
-4. **"DATA DE ATUALIZAÇÃO" está vazia na planilha.** No PDF aparece 04/12/2026, provavelmente digitado na hora. No sistema, essa data vem do período do relatório.
-5. **"STATUS CRONOGRAMA: 132 ADIANTADO" engana o cliente.** A fórmula soma os dias de folga de todas as etapas concluídas. Não significa que a obra está 132 dias adiantada. Proponho não mostrar esse número no PDF e mostrar só "Em dia" ou "Adiantada" / "Atrasada", ou a data prevista de entrega.
-6. **A planilha tem custo de mão de obra e valores por medição.** Isso nunca pode ir para o PDF. O sistema só lê as colunas B a F e o cabeçalho; o resto é ignorado e nem vai para o banco.
+### Como o sistema lê a planilha (sem mudar nada nela)
+- O arquivo do Daniel é guardado como veio e nunca é editado. O sistema lê uma cópia.
+- Para cada obra, o PDF reproduz a aba **linha por linha, na ordem da planilha**, só nas colunas B a F, como no relatório atual: etapa, descrição, data início, data término, término real e "EXECUTADO (%)".
+- Numeração, marcação de etapa principal e subitem, textos e status são copiados **como estão**, inclusive o "STATUS CRONOGRAMA" (ex.: "132 ADIANTADO") e campos em branco do cabeçalho (ex.: "PRAZO: MESES").
+- Nada é calculado nem acrescentado: sem percentual geral, sem resumo, sem reorganizar etapas.
+- O que fica de fora é só o que já fica de fora hoje: colunas H em diante (material, custos, pesos, medições em reais) e a linha de custo total de mão de obra.
 
-### Percentual geral da obra
-Não existe uma célula com o % geral da obra. Dá para calcular com os pesos que já estão na planilha (coluna T): peso da etapa × % executado dos subitens. O cálculo fecha em 100% de peso nas abas completas. Resultado em 04/12:
-
-| Aba | Andamento calculado | Primeira etapa ainda aberta |
-|---|---|---|
-| LEONARDO | 52,7% | Estrutura piscina |
-| UALACE | 51,9% | Reboco interno (térreo) |
-| JULIA | 14,1% | Vigamento (2° pavimento) |
-| R13 | 8,3% | Alvenaria/pilares da garagem |
-| R12 | sem pesos | (calcular por média simples ou pedir pesos ao Daniel) |
-| BRUNO | 0% | Serviços preliminares (não começou) |
-
-**Preciso que o Daniel valide esses números antes de irem para o cliente.** Um percentual errado no PDF é pior do que nenhum percentual.
-
----
+### Diferenças entre abas que o leitor precisa aceitar
+Não são erros para corrigir, são variações reais de como as abas estão montadas:
+1. **A aba `R12` começa uma linha acima** e não tem a coluna A. O leitor localiza o cabeçalho pelo texto "ETAPA" / "DESCRIÇÃO", e não por linha fixa.
+2. **A coluna A (p / s / P / S) nem sempre acompanha o conteúdo.** O sistema segue a marcação que está na planilha, como o relatório atual faz.
+3. **"DATA DE ATUALIZAÇÃO" está vazia na planilha.** No relatório atual aparece a data do relatório (04/12/2026). O sistema preenche com a data de fim do período, que é o mesmo comportamento.
+4. **Algumas fórmulas dependem de "hoje"** (ex.: contador de dias). Só importa se alguma delas aparecer nas colunas B a F; nas abas enviadas, não aparece.
 
 ## 3. A planilha de fotos da Lorena
 
@@ -86,17 +78,13 @@ E nenhum deles é do tipo "Alpha 12" ou "Casa Bonfim" citado na reunião. Propos
 
 ---
 
-## 5. Pontos que eu questionaria antes de aprovar
+## 5. Pontos ainda em aberto
 
-1. **Planilha uma vez por quinzena, não por relatório.** O Daniel manda um arquivo com todas as obras. Subir o mesmo arquivo dentro de cada "Novo relatório" é retrabalho. Proposta: tela "Planilha da quinzena", upload único, o sistema distribui por aba; cada relatório já abre com os dados da obra. Subir planilha avulsa dentro da obra continua possível.
-2. **O cronograma completo no PDF.** Hoje o cliente recebe 4 páginas A3 com 200 linhas, quase todas "100%". É transparente, mas ninguém lê. Proposta: uma página de resumo (percentual, etapa atual, próximas etapas, previsão de entrega) e uma linha do tempo com as ~50 etapas principais (concluída / em andamento / a iniciar), sem os subitens. Se o Túlio fizer questão do detalhe, entra como anexo no fim.
-3. **A regra 6 + 6.** Vale como padrão, porque é o que já se faz. Mas a obra BRUNO, por exemplo, nem começou, e não vai ter foto interna. Proposta: 6 + 6 é o esperado, e menos que isso só com confirmação (como o comando pede), sem deixar página vazia no PDF.
-4. **Fotos do iPhone em HEIC.** As fotos atuais estão em JPEG, mas a câmera do iPhone grava em HEIC por padrão. Proposta: aceitar HEIC e converter. Se preferir só PNG e JPEG, mantenho a recusa com instrução clara.
-5. **Fotos de 5 a 10 MB pelo celular.** Reduzir no navegador antes de enviar (cerca de 2500 px no lado maior). No relatório atual as fotos têm 1400 px, então 2500 px já é qualidade superior.
-6. **"Regerar sai igual".** Critério proposto: mesmo conteúdo, fotos e layout, com data de criação fixada. Teste por comparação das páginas renderizadas, não byte a byte.
-7. **Tecnologia: Django** em vez de FastAPI/Flask, porque login, sessão, hash de senha, admin de usuários e migrações já vêm prontos.
-
----
+1. **Planilha uma vez por quinzena ou dentro de cada relatório?** Não muda a planilha, só o fluxo no sistema. O Daniel manda um arquivo com todas as obras. Sugestão: a Lorena sobe esse arquivo uma vez e o sistema usa a aba certa em cada relatório. Subir dentro de cada relatório continua possível.
+2. **Fotos do iPhone em HEIC.** Aceitar e converter para JPEG, ou recusar com instrução? As fotos atuais estão em JPEG.
+3. **Fotos de 5 a 10 MB pelo celular.** Reduzir no navegador antes de enviar (cerca de 2500 px no lado maior). No relatório atual as fotos têm cerca de 1400 px.
+4. **"Regerar sai igual".** Critério: mesmo conteúdo, fotos e layout, com data de criação fixada. Teste por comparação das páginas renderizadas.
+5. **Tecnologia: Django**, porque login, sessão, hash de senha, admin de usuários e migrações já vêm prontos.
 
 ## 6. Arquitetura proposta
 
@@ -136,7 +124,7 @@ planilhas_enviadas
 
 relatorios
   id, obra_id, periodo_inicio, periodo_fim, planilha_id,
-  dados_obra (json congelado: etapas B a F, % calculado, etapa atual, previsão; sem custos),
+  dados_obra (json congelado: cabeçalho e linhas B a F da aba, na ordem e como estão; sem custos),
   engenheiro_snapshot (nome, CREA, telefone no momento do relatório),
   status (pendente | gerado | erro), motivo_erro, pdf, gerado_em, gerado_por, versao_modelo_pdf,
   apagado_em, apagado_por
@@ -156,36 +144,39 @@ Mudanças em relação ao rascunho anterior: entraram `engenheiros` (CREA e tele
 
 ---
 
-## 8. Campos lidos da planilha (definidos)
+## 8. O que é lido da planilha
 
-| Campo | Onde está | Obrigatório | Validação |
-|---|---|---|---|
-| Nome da obra | linha "OBRA ..." | sim | casar com `aba_planilha` ou nome |
-| Condomínio | parênteses do nome | não | |
-| Encarregado | "ENCARREGADO:" | não | |
-| Data de início | "DATA INÍCIO:" ou início da etapa 1 | sim | data válida |
-| Entrega prevista | linha "ENTREGA" | sim | data válida, depois do início |
-| Etapas principais | linhas com data de início | sim | início ≤ término |
-| Subitens e % executado | linhas sem data, coluna E | sim | 0 a 100% |
-| Término real | coluna F | não | |
-| Peso da etapa | coluna T | não | se faltar, % geral por média simples e aviso |
+| Bloco | Onde está | Como entra no PDF |
+|---|---|---|
+| Nome da obra | linha "OBRA ..." | texto igual |
+| Encarregado, prazo, data início, data entrega | linhas do cabeçalho | texto igual, mesmo em branco |
+| Data de atualização | (vazia na planilha) | data de fim do período |
+| Status cronograma | número + "ADIANTADO"/"ATRASADO" | igual |
+| "PRIMEIRA ETAPA", "SEGUNDA ETAPA" | títulos de bloco | igual |
+| Linhas de etapa e subitem | colunas B a F, da primeira etapa até "ENTREGA" | linha por linha, na ordem |
 
-Ignorado de propósito: custos, medições em reais, pedidos de material, "status cronograma".
+Validação antes de gerar (só avisa, não corrige):
+- aba da obra não encontrada no arquivo;
+- percentual fora de 0 a 100%;
+- data que não é data;
+- linha "ENTREGA" ausente.
+
+Se houver aviso, a Lorena vê a lista e decide: gerar assim mesmo ou pedir correção ao Daniel. O sistema nunca altera o valor.
 
 ---
 
-## 9. Proposta de layout do PDF (texto, cores pendentes)
+## 9. Layout do PDF: mesma estrutura do relatório atual
 
-A4 retrato (o atual é A3, ruim para ler no celular, que é onde o cliente abre).
+Mesma ordem, mesmas seções, mesmo formato A3:
 
-1. **Capa:** foto aérea principal ocupando a metade de cima, logo, nome da obra, endereço (condomínio, quadra, lote), período ("Relatório quinzenal · 21/11 a 04/12/2026").
-2. **Resumo:** percentual geral em destaque com barra, etapa atual, próximas 2 ou 3 etapas, previsão de entrega, situação (em dia / adiantada / atrasada), observações. Rodapé com engenheiro responsável e CREA.
-3. **Linha do tempo:** as ~50 etapas principais em lista compacta, com marcador de concluída / em andamento / a iniciar e datas previstas. Etapas concluídas agrupadas e recolhidas ("28 etapas concluídas"), para destacar o que está acontecendo.
-4. **Vista aérea:** 6 fotos, uma grande e cinco menores, legenda curta opcional.
-5. **Área interna:** 6 fotos no mesmo esquema. Se não houver, a página não existe.
-6. **(Opcional) Anexo:** cronograma detalhado com subitens, se o Túlio quiser manter.
+1. **Cronograma de obra** (páginas 1 a 4 no exemplo, varia por obra): cabeçalho com nome da obra, encarregado, prazo, datas, data de atualização, logo e status cronograma; depois "PRIMEIRA ETAPA", "SEGUNDA ETAPA" e as linhas da aba, com as mesmas colunas. Mantém os destaques visuais que o relatório já tem (etapa principal destacada, percentual concluído em verde).
+2. **Relatório fotográfico de evolução de obra:** cabeçalho com logo, título "RELATÓRIO FOTOGRÁFICO DE EVOLUÇÃO DE OBRA", endereço, engenheiro responsável com CREA e telefone, e data. Depois 6 fotos aéreas em grade 2 × 3, e na página seguinte 6 fotos internas em grade 2 × 3. Sem legenda, como hoje.
 
-Rodapé em todas: logo pequeno, página, "Gerado em DD/MM/AAAA". Nome do arquivo: `Tavolaro_[obra]_[AAAA-MM-DD].pdf`.
+Nome do arquivo: segue o padrão atual, `AAMMDD - RELATÓRIO DE EVOLUÇÃO DE OBRA - [CLIENTE] [QUADRA LOTE].pdf` (ex.: `261204 - RELATÓRIO DE EVOLUÇÃO DE OBRA - SARA E UALACE Q38 L03A.pdf`). Isso substitui o padrão "Tavolaro_[obra]_[data]" do comando, para não mudar o que o cliente já recebe.
+
+O que o sistema muda: só o trabalho manual. Acabam a planilha de fotos montada à mão, a impressão em PDF e a junção no iLovePDF.
+
+**Ponto para confirmar:** "exatamente como está" vale também para o visual (tabela com cara de Excel, fontes e bordas iguais), ou mantemos conteúdo e estrutura idênticos e só deixamos o acabamento mais limpo com o logo em boa resolução? O comando original dizia "remodelado, não copiado"; a sua instrução de hoje prevalece, então por padrão vou copiar o visual atual.
 
 ---
 
@@ -193,15 +184,12 @@ Rodapé em todas: logo pequeno, página, "Gerado em DD/MM/AAAA". Nome do arquivo
 
 **Arquivos:**
 1. Logo original (SVG ou PNG transparente) nas duas versões autorizadas.
-2. Paleta e fontes oficiais, ou confirmação de qual par de cores vale (`#273744` + `#D8B070` do logo, ou `#4A5A60` + `#F5B54D` do SMIA).
+2. Se o visual for remodelado: paleta e fontes oficiais. Se for cópia do atual, só o logo basta.
 
 **Decisões:**
-1. Planilha uma vez por quinzena (sugestão) ou dentro de cada relatório (adendo)?
-2. Cronograma no PDF: resumo + linha do tempo (sugestão) ou as 4 páginas completas como hoje?
-3. Mostrar percentual geral calculado? (Precisa da validação do Daniel.)
-4. Esconder o número do "status cronograma" e mostrar só em dia / adiantada / atrasada?
-5. Período: corte nas datas de medição da planilha (sugestão) ou outra regra?
-6. Aceitar HEIC convertendo?
-7. Upload de PDF é para anexar relatórios antigos ao histórico?
-8. A aba R12 vai ganhar pesos, ou o % dela fica por média simples?
-9. Área pública ou só login? Domínio final? Hospedagem?
+1. "Exatamente como está" vale também para o visual, ou só para conteúdo e estrutura?
+2. Planilha uma vez por quinzena (sugestão) ou dentro de cada relatório?
+3. Aceitar HEIC convertendo?
+4. Período: corte nas datas de medição da planilha ou outra regra?
+5. Upload de PDF é para anexar relatórios antigos ao histórico?
+6. Área pública ou só login? Domínio final? Hospedagem?
