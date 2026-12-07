@@ -194,6 +194,10 @@ Consequências no sistema:
 - Mesmo relatório duas vezes (mesma obra, mesma data): o sistema pede confirmação, como no adendo.
 - Fluxo da quinzena: a Lorena sobe a planilha do Daniel uma vez, escolhe as fotos de cada obra e gera todos os relatórios de uma vez, ou obra por obra.
 
+### Autorização sobre o site antigo (07/12/2026)
+
+O Roberto autorizou por escrito, nesta data: "autorizo tirar o site antigo de tavolaro.r2bagency.com do ar". O sistema novo vai ocupar o endereço tavolaro.r2bagency.com, na hospedagem da R2. Antes da troca, o conteúdo do site antigo é copiado e guardado para poder voltar atrás. O site institucional tavolaroconstrutora.com.br não é tocado.
+
 ## 11. O que ainda falta
 
 1. Logo original (SVG ou PNG transparente).

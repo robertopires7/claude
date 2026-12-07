@@ -7,6 +7,7 @@ from django.contrib.auth.decorators import login_required
 from django.db.models import Count, Max, Q
 from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.http import require_GET, require_POST
 
 from .forms import (
@@ -52,6 +53,20 @@ class Entrar(auth_views.LoginView):
     template_name = "relatorios/entrar.html"
     authentication_form = EntrarForm
     redirect_authenticated_user = True
+
+
+class TrocarSenha(auth_views.PasswordChangeView):
+    template_name = "relatorios/form.html"
+    extra_context = {"titulo": "Trocar minha senha", "ajuda": "Use pelo menos 10 caracteres. Evite senhas que você já usa em outros sites."}
+
+    def get_success_url(self):
+        return reverse("quadro")
+
+    def form_valid(self, form):
+        resposta = super().form_valid(form)
+        fluxo.registrar("senha_trocada", self.request, alvo=self.request.user.email)
+        messages.success(self.request, "Senha trocada.")
+        return resposta
 
 
 @require_GET

@@ -21,7 +21,7 @@
     <a href="{% url 'eventos' %}" class="{% if n == 'eventos' %}ativo{% endif %}">Registro</a>{% endif %}
   </nav>
   {% endwith %}
-  <div class="quem"><span>{{ user.nome|default:user.email }}</span>
+  <div class="quem"><a href="{% url 'trocar_senha' %}" title="Trocar minha senha">{{ user.nome|default:user.email }}</a>
     <form method="post" action="{% url 'sair' %}">{% csrf_token %}<button>Sair</button></form></div>
 </div></header>{% endif %}
 <main>

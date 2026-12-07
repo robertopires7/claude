@@ -5,6 +5,7 @@ from . import views
 
 urlpatterns = [
     path("entrar/", views.Entrar.as_view(), name="entrar"),
+    path("minha-senha/", views.TrocarSenha.as_view(), name="trocar_senha"),
     path("sair/", auth_views.LogoutView.as_view(), name="sair"),
     path("robots.txt", views.robots),
 

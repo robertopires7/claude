@@ -266,3 +266,26 @@ class TestRelatorio:
         assert fluxo.processar_fila() == 1
         rel.refresh_from_db()
         assert rel.status == Relatorio.Status.GERADO and rel.gerado_por == admin
+
+
+class TestContas:
+    def test_trocar_a_propria_senha(self, client, comum):
+        client.force_login(comum)
+        r = client.post(reverse("trocar_senha"), {"old_password": SENHA, "new_password1": "outra-senha-boa-456",
+                                                 "new_password2": "outra-senha-boa-456"})
+        assert r.status_code == 302
+        comum.refresh_from_db()
+        assert comum.check_password("outra-senha-boa-456")
+        assert client.get(reverse("quadro")).status_code == 200  # continua logada
+        assert EventoAcesso.objects.filter(acao="senha_trocada").exists()
+
+    def test_comando_criar_usuario(self, db):
+        from io import StringIO
+
+        from django.core.management import call_command
+
+        saida = StringIO()
+        call_command("criar_usuario", "Pessoa@Teste.local", "Pessoa", "--cadastra-obras", stdout=saida)
+        senha = saida.getvalue().split("Senha provisória: ")[1].strip()
+        u = Usuario.objects.get(email="pessoa@teste.local")
+        assert u.cadastra_obras and not u.eh_admin and u.check_password(senha)
