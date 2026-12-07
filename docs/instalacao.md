@@ -47,7 +47,7 @@ Autorizado pelo Roberto em 07/12/2026. Cópia do site antigo guardada antes da t
 Entrar como administrador, ir em **Usuários** e criar:
 
 - Lorena (engenharia1@tavolaroconstrutora.com.br): perfil Usuário, marcar **pode cadastrar obras**.
-- Túlio: perfil Usuário (vê e baixa relatórios). E-mail pendente.
+- Túlio: fica para depois. Quando for liberar, perfil Usuário (vê e baixa relatórios).
 
 Passar a senha provisória por um canal seguro e pedir para trocar no primeiro acesso.
 
