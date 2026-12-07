@@ -2,12 +2,18 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<title>{{ titulo_arquivo }}</title>
+<title>{{ titulo }}</title>
+<meta name="dcterms.created" content="{{ criado_iso }}">
+<meta name="dcterms.modified" content="{{ criado_iso }}">
 <style>
+  @font-face { font-family: "Inter"; font-weight: 400; src: url("../fontes/Inter-Regular.otf"); }
+  @font-face { font-family: "Inter"; font-weight: 500; src: url("../fontes/Inter-Medium.otf"); }
+  @font-face { font-family: "Inter"; font-weight: 600; src: url("../fontes/Inter-SemiBold.otf"); }
+  @font-face { font-family: "Inter"; font-weight: 700; src: url("../fontes/Inter-Bold.otf"); }
   @page {
     size: A4 portrait;
     margin: 14mm 13mm 16mm 13mm;
-    @bottom-left { content: "{{ rodape_esq }}"; font: 7pt "Inter"; color: #7d8a8f; }
+    @bottom-left { content: "{% autoescape off %}{{ rodape_css }}{% endautoescape %}"; font: 7pt "Inter"; color: #7d8a8f; }
     @bottom-right { content: counter(page) " / " counter(pages); font: 7pt "Inter"; color: #7d8a8f; }
   }
   :root {
@@ -36,7 +42,7 @@
   .bloco.status .num { font-size: 30pt; font-weight: 700; line-height: 1; }
   .bloco.status .num small { font-size: 12pt; font-weight: 600; }
   .pill { display: inline-block; margin-top: 2.5mm; background: var(--acento); color: var(--texto); font-size: 7.5pt;
-          font-weight: 700; padding: 1mm 3mm; border-radius: 5mm; letter-spacing: .08em; width: max-content; }
+          font-weight: 700; padding: 1mm 3mm; border-radius: 5mm; letter-spacing: .08em; }
   .pill.atrasado { background: #d9534f; color: #fff; }
 
   /* ---------- etapas ---------- */
@@ -96,25 +102,26 @@
   .grade.com-cab img { height: 57mm; }
   .topo.compacto { display: flex; align-items: center; justify-content: space-between; padding: 6mm 8mm; }
   .topo.compacto h1 { margin: 0; font-size: 12pt; max-width: 105mm; text-align: right; }
+  .nota { display: block; color: #8a5a00; font-size: 6.8pt; font-weight: 600; margin-top: .4mm; }
 </style>
 </head>
 <body>
 
 <section>
   <div class="topo">
-    <img src="{{ logo }}" alt="">
+    <img src="../logo.png" alt="">
     <div class="titulo">CRONOGRAMA DE OBRA</div>
     <h1>{{ cab.obra }}</h1>
   </div>
 
   <div class="painel">
     <div class="esq">
-      {% for rot, val in campos %}<div class="bloco"><b>{{ rot }}</b><span>{{ val }}</span></div>{% endfor %}
+      {% for campo in campos %}<div class="bloco"><b>{{ campo.0 }}</b><span>{{ campo.1 }}</span></div>{% endfor %}
       <div class="bloco"><b>DATA DE ATUALIZAÇÃO</b><span>{{ data_relatorio }}</span></div>
     </div>
     <div class="bloco status"><b>STATUS CRONOGRAMA</b>
-      <span class="num">{{ cab.status_numero }}<small> {{ 'dia' if cab.status_numero in (1, -1) else 'dias' }}</small></span>
-      <span class="pill {{ 'atrasado' if cab.status_texto == 'ATRASADO' }}">{{ cab.status_texto }}</span></div>
+      <span class="num">{{ cab.status_numero|default_if_none:"" }}<small> {{ status_unidade }}</small></span>
+      {% if cab.status_texto %}<span class="pill{% if cab.status_texto == 'ATRASADO' %} atrasado{% endif %}">{{ cab.status_texto }}</span>{% endif %}</div>
   </div>
 
   {% for b in blocos %}
@@ -123,20 +130,20 @@
       <div class="cab-colunas"><span>ETAPA</span><span>DESCRIÇÃO</span>
         <span class="ds"><span>DATA INÍCIO</span><span>DATA TÉRMINO</span><span>TÉRMINO REAL</span></span></div>
     {% else %}
-      <div class="etapa {{ b.estado }} {{ 'entrega' if b.ultima }}">
+      <div class="etapa {{ b.estado }}{% if b.ultima %} entrega{% endif %}">
         <div class="cab">
-          <span class="num-etapa">{{ b.etapa if b.etapa is not none }}</span>
-          <span class="nome">{{ b.descricao }}</span>
+          <span class="num-etapa">{{ b.etapa }}</span>
+          <span class="nome">{{ b.descricao }}{% for n in b.notas %}<span class="nota">{{ n }}</span>{% endfor %}</span>
           {% if b.datas %}
           <div class="datas">
-            {% for rot, val in b.datas if val or not b.ultima %}
-              <div class="{{ 'real' if rot == 'TÉRMINO REAL' }} {{ 'ok' if rot == 'TÉRMINO REAL' and val }}">{{ val }}</div>
+            {% for d in b.datas %}
+              <div class="{% if d.0 == 'TÉRMINO REAL' %}real{% if d.1 %} ok{% endif %}{% endif %}">{{ d.1 }}</div>
             {% endfor %}
           </div>
-          {% elif b.pct is not none %}
+          {% elif b.pct %}
           <div class="pctl">
-            <div class="barra"><i class="{{ 'cheia' if b.pct >= 1 }}" style="width: {{ [b.pct, 1]|min * 100 }}%"></i></div>
-            <span class="p {{ 'zero' if b.pct == 0 }}">{{ fmt(b.pct) }}</span>
+            <div class="barra"><i class="{% if b.pct.valor >= 1 %}cheia{% endif %}" style="width: {{ b.pct.largura|stringformat:'.1f' }}%"></i></div>
+            <span class="p{% if b.pct.valor == 0 %} zero{% endif %}">{{ b.pct.texto }}</span>
           </div>
           {% endif %}
         </div>
@@ -145,12 +152,12 @@
           {% if b.rotulo %}<span class="rot">{{ b.rotulo }}</span>{% endif %}
           {% for i in b.itens %}
             <div class="item">
-              <span class="n">{{ i.etapa if i.etapa is not none }}</span>
-              <span class="d">{{ i.descricao }}{% for r, v in i.datas %}<small>{{ r }}: {{ v }}</small>{% endfor %}</span>
-              {% if i.pct is not none %}
-                <div class="barra"><i class="{{ 'cheia' if i.pct >= 1 }}" style="width: {{ [i.pct, 1]|min * 100 }}%"></i></div>
-                <span class="p {{ 'zero' if i.pct == 0 }}">{{ fmt(i.pct) }}</span>
-              {% else %}<span></span><span></span>{% endif %}
+              <span class="n">{{ i.etapa }}</span>
+              <span class="d">{{ i.descricao }}{% for d in i.datas %}<small>{{ d.0 }}: {{ d.1 }}</small>{% endfor %}{% for n in i.notas %}<span class="nota">{{ n }}</span>{% endfor %}</span>
+              {% if i.pct %}
+                <div class="barra"><i class="{% if i.pct.valor >= 1 %}cheia{% endif %}" style="width: {{ i.pct.largura|stringformat:'.1f' }}%"></i></div>
+                <span class="p{% if i.pct.valor == 0 %} zero{% endif %}">{{ i.pct.texto }}</span>
+              {% endif %}
             </div>
           {% endfor %}
         </div>
@@ -162,7 +169,7 @@
 
 <section class="fotos">
   <div class="topo compacto">
-    <img src="{{ logo }}" alt="">
+    <img src="../logo.png" alt="">
     <h1>RELATÓRIO FOTOGRÁFICO DE EVOLUÇÃO DE OBRA</h1>
   </div>
   <div class="dados">

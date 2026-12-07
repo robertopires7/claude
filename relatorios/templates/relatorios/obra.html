@@ -1,0 +1,63 @@
+{% extends "relatorios/base.html" %}
+{% block titulo %}{{ obra }}{% endblock %}
+{% block conteudo %}
+<p><a href="{% url 'quadro' %}">← Obras</a></p>
+<div class="obra-topo" style="margin-bottom:1.5rem">
+  {% if obra.foto_capa %}<div class="capa" style="background-image:url('{% url 'obra_capa' obra.pk %}')"></div>
+  {% else %}<div class="capa"></div>{% endif %}
+  <div>
+    <div class="cabeca" style="margin-bottom:.75rem">
+      <div><h1>{{ obra.nome }}</h1><span class="selo {{ obra.situacao }}">{{ obra.get_situacao_display }}</span></div>
+      <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+        <a class="botao destaque" href="{% url 'relatorio_novo' obra.pk %}">Novo relatório</a>
+        {% if user.cadastra_obras %}<a class="botao leve" href="{% url 'obra_editar' obra.pk %}">Editar obra</a>{% endif %}
+      </div>
+    </div>
+    <dl class="dados">
+      <dt>Cliente</dt><dd>{{ obra.cliente }}{% if obra.quadra_lote %} · {{ obra.quadra_lote }}{% endif %}</dd>
+      <dt>Endereço</dt><dd>{{ obra.endereco }}</dd>
+      <dt>Engenheiro responsável</dt><dd>{{ obra.engenheiro.linha_relatorio }}</dd>
+      <dt>Aba na planilha</dt><dd>{{ obra.aba_planilha }}</dd>
+    </dl>
+  </div>
+</div>
+
+<h2>Histórico de relatórios</h2>
+{% if relatorios %}
+<table>
+  <thead><tr><th>Data</th><th>Situação</th><th>Feito por</th><th>Gerado em</th><th class="acoes"></th></tr></thead>
+  <tbody>
+  {% for r in relatorios %}
+  <tr>
+    <td><strong>{{ r.data_relatorio|date:"d/m/Y" }}</strong></td>
+    <td><span class="selo {{ r.status }}">{{ r.get_status_display }}</span>{% if r.status == 'erro' %}<span class="ajuda">{{ r.motivo_erro|truncatechars:140 }}</span>{% endif %}</td>
+    <td>{{ r.gerado_por|default:r.criado_por|default:"" }}</td>
+    <td>{{ r.gerado_em|date:"d/m/Y H:i" }}</td>
+    <td class="acoes">
+      {% if r.status == 'gerado' %}<a class="botao pequeno" href="{% url 'relatorio_baixar' r.pk %}">Baixar PDF</a>
+        {% if user.eh_admin %} <a class="botao pequeno leve" href="{% url 'relatorio_apagar' r.pk %}">Apagar</a>{% endif %}
+      {% elif r.status != 'na_fila' %}<a class="botao pequeno leve" href="{% url 'relatorio_fotos' r.pk %}">Continuar</a>{% endif %}
+    </td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<div class="caixa vazio">Nenhum relatório desta obra ainda.</div>
+{% endif %}
+
+<div class="cabeca" style="margin-top:1.5rem;margin-bottom:.75rem">
+  <h2 style="margin:0">Relatórios antigos anexados</h2>
+  <a class="botao pequeno leve" href="{% url 'anexo_novo' obra.pk %}">Anexar PDF</a>
+</div>
+{% if anexos %}
+<table>
+  <thead><tr><th>Data</th><th>Arquivo</th><th>Descrição</th><th>Enviado em</th><th class="acoes"></th></tr></thead>
+  <tbody>{% for a in anexos %}<tr>
+    <td>{{ a.data_referencia|date:"d/m/Y"|default:"—" }}</td><td>{{ a.nome_original }}</td><td>{{ a.descricao }}</td>
+    <td>{{ a.enviado_em|date:"d/m/Y" }}</td>
+    <td class="acoes"><a class="botao pequeno" href="{% url 'anexo_baixar' a.pk %}">Baixar</a></td>
+  </tr>{% endfor %}</tbody>
+</table>
+{% else %}<p class="sub">Nenhum PDF anexado.</p>{% endif %}
+{% endblock %}

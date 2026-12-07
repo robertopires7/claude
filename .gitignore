@@ -1,0 +1,13 @@
+# arquivos de cliente nunca entram no repositório
+arquivos_privados/
+*.xlsx
+*.xls
+*.pdf
+*.jpg
+*.jpeg
+!relatorios/static/**
+staticfiles/
+.env
+__pycache__/
+*.pyc
+.pytest_cache/

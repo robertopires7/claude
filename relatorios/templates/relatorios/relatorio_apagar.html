@@ -1,0 +1,13 @@
+{% extends "relatorios/base.html" %}
+{% block titulo %}Apagar relatório{% endblock %}
+{% block conteudo %}
+<p><a href="{% url 'obra' rel.obra_id %}">← {{ rel.obra }}</a></p>
+<h1>Apagar relatório de {{ rel.data_relatorio|date:"d/m/Y" }}</h1>
+<form method="post" class="caixa formulario" style="max-width:560px;margin-top:1rem">{% csrf_token %}
+  <p>O relatório some do histórico da obra. O arquivo continua guardado e a exclusão fica registrada com seu nome, data e hora.</p>
+  {% if erro %}<ul class="errorlist"><li>{{ erro }}</li></ul>{% endif %}
+  <p><label style="display:flex;gap:.5rem;font-weight:400"><input type="checkbox" name="confirmo" value="1"> Confirmo que quero apagar o relatório de {{ rel.obra }} de {{ rel.data_relatorio|date:"d/m/Y" }}.</label></p>
+  <p><label for="texto">Digite APAGAR para confirmar</label><input type="text" id="texto" name="texto" autocomplete="off"></p>
+  <button class="botao perigo">Apagar relatório</button>
+</form>
+{% endblock %}

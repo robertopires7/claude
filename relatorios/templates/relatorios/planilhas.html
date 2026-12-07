@@ -1,0 +1,22 @@
+{% extends "relatorios/base.html" %}
+{% block titulo %}Planilhas{% endblock %}
+{% block conteudo %}
+<div class="cabeca"><div><h1>Planilha da quinzena</h1>
+  <p class="sub">Envie a planilha do engenheiro como ela veio. O sistema só lê; o arquivo original fica guardado sem nenhuma alteração.</p></div></div>
+<div class="duas">
+  <div>
+    <h2 style="margin-top:0">Enviadas</h2>
+    <table><thead><tr><th>Arquivo</th><th>Enviada em</th><th>Por</th><th class="acoes"></th></tr></thead><tbody>
+    {% for p in planilhas %}<tr><td><a href="{% url 'planilha' p.pk %}">{{ p.nome_original }}</a></td>
+      <td>{{ p.enviada_em|date:"d/m/Y H:i" }}</td><td>{{ p.enviada_por|default:"" }}</td>
+      <td class="acoes"><a href="{% url 'planilha' p.pk %}">Ver obras</a></td></tr>
+    {% empty %}<tr><td colspan="4" class="vazio">Nenhuma planilha enviada ainda.</td></tr>{% endfor %}
+    </tbody></table>
+  </div>
+  <form method="post" enctype="multipart/form-data" class="caixa formulario">{% csrf_token %}
+    <h2 style="margin-top:0">Enviar planilha</h2>
+    {{ form.as_p }}
+    <button class="botao destaque">Enviar e ler</button>
+  </form>
+</div>
+{% endblock %}

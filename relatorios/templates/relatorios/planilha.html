@@ -1,0 +1,21 @@
+{% extends "relatorios/base.html" %}
+{% block titulo %}{{ planilha.nome_original }}{% endblock %}
+{% block conteudo %}
+<p><a href="{% url 'planilhas' %}">← Planilhas</a></p>
+<div class="cabeca"><div><h1>{{ planilha.nome_original }}</h1>
+  <p class="sub">Enviada em {{ planilha.enviada_em|date:"d/m/Y H:i" }}{% if planilha.enviada_por %} por {{ planilha.enviada_por }}{% endif %}.</p></div>
+  <a class="botao leve" href="{% url 'planilha_baixar' planilha.pk %}">Baixar original</a></div>
+
+<table><thead><tr><th>Aba</th><th>Obra na planilha</th><th>Avisos</th><th>Linhas</th><th class="acoes"></th></tr></thead><tbody>
+{% for a in abas %}<tr>
+  <td><strong>{{ a.nome }}</strong></td>
+  <td>{{ a.obra_texto }}</td>
+  <td>{% for av in a.avisos %}<span class="ajuda" style="color:#8A5A00">{{ av }}</span>{% empty %}<span class="selo gerado">ok</span>{% endfor %}</td>
+  <td>{{ a.linhas }}</td>
+  <td class="acoes">{% if a.obra %}<a class="botao pequeno destaque" href="{% url 'relatorio_novo' a.obra.pk %}?planilha={{ planilha.pk }}">Novo relatório · {{ a.obra }}</a>
+    {% elif user.cadastra_obras %}<a class="botao pequeno leve" href="{% url 'obra_nova' %}">Cadastrar obra</a>
+    {% else %}<span class="ajuda">Sem obra cadastrada</span>{% endif %}</td>
+</tr>{% endfor %}
+</tbody></table>
+{% if ignoradas %}<p class="ajuda" style="margin-top:1rem">Abas sem cronograma (ignoradas): {{ ignoradas|join:", " }}.</p>{% endif %}
+{% endblock %}

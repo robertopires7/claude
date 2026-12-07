@@ -1,0 +1,268 @@
+import datetime as dt
+import json
+
+import pytest
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.urls import reverse
+
+from relatorios.models import Engenheiro, EventoAcesso, Obra, PlanilhaEnviada, Relatorio, Usuario
+from relatorios.servicos import fluxo, pdf
+from relatorios.servicos.fotos import FotoInvalida, processar
+from relatorios.servicos.planilha import PlanilhaInvalida, campos_cabecalho, ler_planilha, montar_blocos
+
+from . import fabrica
+
+SENHA = "senha-de-teste-123"
+
+
+@pytest.fixture(autouse=True)
+def armazenamento_temporario(settings, tmp_path):
+    settings.MEDIA_ROOT = tmp_path / "privado"
+    settings.STORAGES = {**settings.STORAGES, "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"}}
+    settings.ALLOWED_HOSTS = ["testserver"]
+
+
+@pytest.fixture
+def admin(db):
+    return Usuario.objects.create_superuser("admin@teste.local", SENHA, nome="Admin")
+
+
+@pytest.fixture
+def comum(db):
+    return Usuario.objects.create_user("lorena@teste.local", SENHA, nome="Usuária")
+
+
+@pytest.fixture
+def obra(db, admin):
+    eng = Engenheiro.objects.create(nome="ENGENHEIRO TESTE", crea="CREA XX 1/D", telefone="00-0000-0000")
+    return Obra.objects.create(nome="Obra Teste", cliente="CLIENTE TESTE", quadra_lote="Q1 L1", endereco="Rua Fictícia, 1",
+                               aba_planilha="TESTE", engenheiro=eng, criado_por=admin)
+
+
+@pytest.fixture
+def planilha(db, admin):
+    return fluxo.salvar_planilha(SimpleUploadedFile("cronograma.xlsx", fabrica.planilha_xlsx()), admin)
+
+
+def _rascunho_com_fotos(obra, planilha, usuario, n=6, data=dt.date(2026, 12, 4)):
+    rel = fluxo.criar_rascunho(obra, data, planilha, usuario)
+    ids = [fluxo.adicionar_foto(rel, processar(SimpleUploadedFile(f"f{i}.jpg", fabrica.foto(cor=(i * 20, 90, 120))))).id
+           for i in range(n * 2)]
+    fluxo.definir_selecao(rel, ids[:n], ids[n:])
+    return rel
+
+
+# ---------------------------------------------------------------- planilha
+
+class TestPlanilha:
+    def test_le_abas_e_ignora_as_sem_cronograma(self):
+        leitura = ler_planilha(fabrica.planilha_xlsx(), "x.xlsx")
+        assert set(leitura["abas"]) == {"TESTE", "DESLOCADA"}
+        assert leitura["ignoradas"] == ["RESUMO"]
+
+    def test_textos_e_numeros_como_estao(self):
+        aba = ler_planilha(fabrica.planilha_xlsx(), "x.xlsx")["abas"]["TESTE"]
+        cab = aba["cabecalho"]
+        assert cab["obra"] == "OBRA TESTE (RUA FICTICIA)"
+        assert cab["status_numero"] == 12 and cab["status_texto"] == "ADIANTADO"
+        assert ("DATA ENTREGA", "01/11/2026") in campos_cabecalho(cab)
+        assert aba["linhas"][0] == {"tipo": "secao", "texto": "PRIMEIRA ETAPA"}
+        blocos = montar_blocos(aba["linhas"])
+        etapa = blocos[1]
+        assert etapa["descricao"] == "SERVIÇOS PRELIMINARES"
+        assert ("TÉRMINO REAL", "19/01/2026") in etapa["datas"]
+        assert etapa["rotulo"] == "EXECUTADO (%)"
+        assert [i["pct"]["texto"] for i in etapa["itens"]] == ["100%", "40%"]
+        assert etapa["itens"][1]["notas"] == ["AGUARDANDO CHUVA PASSAR"]
+        assert aba["avisos"] == []
+
+    def test_custos_nunca_sao_lidos(self):
+        texto = json.dumps(ler_planilha(fabrica.planilha_xlsx(), "x.xlsx"), ensure_ascii=False)
+        for proibido in ("CUSTO", "98765", "4321", "555555"):
+            assert proibido not in texto
+
+    def test_cabecalho_deslocado_uma_linha(self):
+        aba = ler_planilha(fabrica.planilha_xlsx(), "x.xlsx")["abas"]["DESLOCADA"]
+        assert aba["cabecalho"]["obra"] == "OBRA OUTRA"
+        assert any(l.get("descricao") == "ENTREGA DA OBRA" for l in aba["linhas"])
+
+    def test_avisos_so_avisam(self):
+        aba = ler_planilha(fabrica.planilha_xlsx(pct_ruim=True, com_entrega=False), "x.xlsx")["abas"]["TESTE"]
+        assert any("fora de 0% a 100%" in a for a in aba["avisos"])
+        assert any("ENTREGA" in a for a in aba["avisos"])
+
+    def test_xls_antigo(self):
+        aba = ler_planilha(fabrica.planilha_xls(), "x.xls")["abas"]["TESTE"]
+        blocos = montar_blocos(aba["linhas"])
+        assert blocos[0]["descricao"] == "FUNDAÇÃO"
+        assert blocos[0]["itens"][0]["pct"]["texto"] == "50%"
+
+    def test_arquivo_invalido(self):
+        with pytest.raises(PlanilhaInvalida):
+            ler_planilha(b"isto nao e excel", "x.xlsx")
+
+    def test_original_guardado_sem_alteracao(self, planilha):
+        import hashlib
+
+        assert hashlib.sha256(planilha.arquivo.open("rb").read()).hexdigest() == planilha.sha256
+
+
+# ---------------------------------------------------------------- fotos
+
+class TestFotos:
+    def test_aceita_jpeg_e_png(self):
+        for formato, nome in (("JPEG", "a.jpg"), ("PNG", "a.png")):
+            dados = processar(SimpleUploadedFile(nome, fabrica.foto(formato, (3000, 2000))))
+            assert max(dados["largura"], dados["altura"]) == 2500
+
+    def test_recusa_extensao_errada(self):
+        with pytest.raises(FotoInvalida):
+            processar(SimpleUploadedFile("a.gif", fabrica.foto("GIF")))
+
+    def test_recusa_conteudo_falso(self):
+        with pytest.raises(FotoInvalida):
+            processar(SimpleUploadedFile("a.jpg", b"<?php echo 1; ?>"))
+        with pytest.raises(FotoInvalida):
+            processar(SimpleUploadedFile("a.jpg", fabrica.foto("GIF")))
+
+
+# ---------------------------------------------------------------- acesso
+
+class TestAcesso:
+    def test_paginas_exigem_login(self, client, obra):
+        for url in [reverse("quadro"), reverse("obra", args=[obra.pk]), reverse("planilhas"), reverse("usuarios")]:
+            assert client.get(url).status_code == 302
+
+    def test_senha_guardada_com_argon2(self, admin):
+        assert admin.password.startswith("argon2")
+
+    def test_login_e_bloqueio_por_tentativas(self, client, comum):
+        assert client.post(reverse("entrar"), {"username": comum.email, "password": SENHA}).status_code == 302
+        client.logout()
+        for _ in range(5):
+            client.post(reverse("entrar"), {"username": comum.email, "password": "errada"})
+        r = client.post(reverse("entrar"), {"username": comum.email, "password": SENHA})
+        assert r.status_code == 429
+        assert EventoAcesso.objects.filter(acao="login_falhou").count() >= 5
+
+    def test_sem_cadastro_publico(self, client):
+        assert client.get("/cadastro/").status_code in (302, 404)
+
+    def test_usuario_comum_nao_entra_em_admin(self, client, comum, obra):
+        client.force_login(comum)
+        assert client.get(reverse("usuarios")).status_code == 403
+        assert client.get(reverse("obra_nova")).status_code == 403
+        assert client.get(reverse("quadro")).status_code == 200
+
+    def test_nao_indexavel(self, client, admin):
+        client.force_login(admin)
+        r = client.get(reverse("quadro"))
+        assert "noindex" in r["X-Robots-Tag"]
+        assert "Disallow: /" in client.get("/robots.txt").content.decode()
+
+
+# ---------------------------------------------------------------- relatório
+
+@pytest.mark.django_db
+class TestRelatorio:
+    def test_pede_confirmacao_com_menos_de_6_fotos(self, obra, planilha, admin):
+        rel = _rascunho_com_fotos(obra, planilha, admin, n=4)
+        assert [k for k, _ in fluxo.falta_confirmar(rel)] == ["fotos"]
+        with pytest.raises(ValueError):
+            fluxo.gerar(rel, admin)
+        rel.confirmacoes = {"fotos": True}
+        rel.save()
+        assert fluxo.gerar(rel, admin).status == Relatorio.Status.GERADO
+
+    def test_no_maximo_6_por_tipo(self, obra, planilha, admin):
+        rel = _rascunho_com_fotos(obra, planilha, admin, n=6)
+        ids = list(rel.fotos.values_list("id", flat=True))
+        with pytest.raises(ValueError):
+            fluxo.definir_selecao(rel, ids[:7], [])
+
+    def test_gera_pdf_e_regera_igual(self, obra, planilha, admin):
+        rel = fluxo.gerar(_rascunho_com_fotos(obra, planilha, admin), admin)
+        assert rel.status == Relatorio.Status.GERADO, rel.motivo_erro
+        guardado = rel.pdf.open("rb").read()
+        assert guardado.startswith(b"%PDF")
+        assert rel.versao_modelo_pdf == pdf.VERSAO_ATUAL
+        assert rel.nome_arquivo == "261204 - RELATÓRIO DE EVOLUÇÃO DE OBRA - CLIENTE TESTE Q1 L1.pdf"
+        assert fluxo.regerar_bytes(rel) == guardado
+
+    def test_pdf_sem_custos(self, obra, planilha, admin):
+        rel = fluxo.gerar(_rascunho_com_fotos(obra, planilha, admin), admin)
+        from pypdf import PdfReader
+
+        texto = "".join(p.extract_text() for p in PdfReader(rel.pdf.open("rb")).pages)
+        assert "SERVIÇOS PRELIMINARES" in texto and "12" in texto
+        assert "CUSTO" not in texto and "98765" not in texto
+
+    def test_mesma_obra_mesma_data_pede_confirmacao(self, obra, planilha, admin):
+        fluxo.gerar(_rascunho_com_fotos(obra, planilha, admin), admin)
+        rel2 = _rascunho_com_fotos(obra, planilha, admin)
+        assert [k for k, _ in fluxo.falta_confirmar(rel2)] == ["duplicado"]
+
+    def test_relatorio_antigo_nao_muda(self, obra, planilha, admin, monkeypatch):
+        rel = fluxo.gerar(_rascunho_com_fotos(obra, planilha, admin), admin)
+        antes = rel.pdf.open("rb").read()
+        monkeypatch.setattr(pdf, "VERSAO_ATUAL", "v2")
+        assert fluxo.gerar(rel, admin).versao_modelo_pdf == "v1"
+        rel.refresh_from_db()
+        assert rel.pdf.open("rb").read() == antes
+
+    def test_fluxo_pelas_telas(self, client, obra, planilha, admin):
+        client.force_login(admin)
+        r = client.post(reverse("relatorio_novo", args=[obra.pk]), {"data_relatorio": "2026-12-04", "planilha": planilha.pk})
+        rel = Relatorio.objects.get()
+        assert r["Location"] == reverse("relatorio_fotos", args=[rel.pk])
+        for i in range(12):
+            r = client.post(reverse("relatorio_fotos", args=[rel.pk]),
+                            {"fotos": SimpleUploadedFile(f"{i}.jpg", fabrica.foto())}, HTTP_X_REQUESTED_WITH="fetch")
+            assert r.status_code == 200
+        dados = {}
+        for i, f in enumerate(rel.fotos.all()):
+            dados[f"tipo_{f.id}"] = "aerea" if i < 6 else "interna"
+            dados[f"ordem_{f.id}"] = i % 6 + 1
+        client.post(reverse("relatorio_fotos", args=[rel.pk]), dados)
+        assert client.get(reverse("relatorio_revisar", args=[rel.pk])).status_code == 200
+        client.post(reverse("relatorio_revisar", args=[rel.pk]), {})
+        rel.refresh_from_db()
+        assert rel.status == Relatorio.Status.GERADO
+        pagina = client.get(reverse("obra", args=[obra.pk])).content.decode()
+        assert "04/12/2026" in pagina and "Baixar PDF" in pagina
+        r = client.get(reverse("relatorio_baixar", args=[rel.pk]))
+        assert r.status_code == 200 and b"".join(r.streaming_content).startswith(b"%PDF")
+
+    def test_download_e_fotos_privados(self, client, obra, planilha, admin):
+        rel = fluxo.gerar(_rascunho_com_fotos(obra, planilha, admin), admin)
+        foto = rel.fotos.first()
+        for url in (reverse("relatorio_baixar", args=[rel.pk]), reverse("foto", args=[foto.pk, "mini"]),
+                    reverse("planilha_baixar", args=[planilha.pk])):
+            assert client.get(url).status_code == 302  # manda para o login
+
+    def test_apagar_pede_dupla_confirmacao_e_registra(self, client, obra, planilha, admin, comum):
+        rel = fluxo.gerar(_rascunho_com_fotos(obra, planilha, admin), admin)
+        client.force_login(comum)
+        assert client.post(reverse("relatorio_apagar", args=[rel.pk]), {"confirmo": "1", "texto": "APAGAR"}).status_code == 403
+        client.force_login(admin)
+        client.post(reverse("relatorio_apagar", args=[rel.pk]), {"confirmo": "1", "texto": "sim"})
+        client.post(reverse("relatorio_apagar", args=[rel.pk]), {"texto": "APAGAR"})
+        rel.refresh_from_db()
+        assert rel.apagado_em is None
+        client.post(reverse("relatorio_apagar", args=[rel.pk]), {"confirmo": "1", "texto": "APAGAR"})
+        rel.refresh_from_db()
+        assert rel.apagado_em and rel.apagado_por == admin
+        assert rel.pdf.storage.exists(rel.pdf.name)  # arquivo continua guardado
+        assert EventoAcesso.objects.filter(acao="apagar_relatorio", usuario=admin).exists()
+        assert not obra.relatorios_validos().exists()
+
+    def test_lote(self, client, obra, planilha, admin, monkeypatch):
+        monkeypatch.setattr(fluxo, "processar_fila_em_segundo_plano", lambda: None)
+        rel = _rascunho_com_fotos(obra, planilha, admin)
+        client.force_login(admin)
+        client.post(reverse("lote"), {"relatorio": [rel.pk]})
+        rel.refresh_from_db()
+        assert rel.status == Relatorio.Status.NA_FILA
+        assert fluxo.processar_fila() == 1
+        rel.refresh_from_db()
+        assert rel.status == Relatorio.Status.GERADO and rel.gerado_por == admin

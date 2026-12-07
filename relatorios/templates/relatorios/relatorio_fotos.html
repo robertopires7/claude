@@ -1,0 +1,139 @@
+{% extends "relatorios/base.html" %}
+{% block titulo %}Fotos · {{ rel.obra }}{% endblock %}
+{% block conteudo %}
+<p><a href="{% url 'obra' rel.obra_id %}">← {{ rel.obra }}</a></p>
+<div class="cabeca"><div><h1>Fotos do relatório</h1>
+  <p class="sub">{{ rel.obra }} · {{ rel.data_relatorio|date:"d/m/Y" }}. Passo 2 de 3: envie as fotos e escolha {{ limite }} aéreas e {{ limite }} internas, na ordem em que devem aparecer.</p></div>
+  <form method="post" action="{% url 'relatorio_descartar' rel.pk %}" onsubmit="return confirm('Descartar este relatório em preparação e as fotos enviadas?')">{% csrf_token %}
+    <button class="botao leve pequeno">Descartar</button></form>
+</div>
+
+<form method="post" enctype="multipart/form-data" id="envio" class="soltar">{% csrf_token %}
+  <strong>Arraste as fotos aqui</strong> ou
+  <label class="botao pequeno" style="margin-left:.4rem">Escolher fotos<input type="file" name="fotos" id="arquivos" multiple accept=".jpg,.jpeg,.png,image/jpeg,image/png" hidden></label>
+  <span class="ajuda">JPG, JPEG ou PNG. As fotos são reduzidas antes do envio para subir rápido, sem perder qualidade no PDF.</span>
+  <noscript><button class="botao pequeno" style="margin-top:.5rem">Enviar</button></noscript>
+  <div class="progresso" id="progresso"><div></div></div>
+  <div class="ajuda" id="estado"></div>
+</form>
+
+{% if fotos %}
+<form method="post" id="selecao">{% csrf_token %}
+  <div class="contador">
+    <span>Aéreas: <b id="n-aerea">0</b>/{{ limite }}</span>
+    <span>Internas: <b id="n-interna">0</b>/{{ limite }}</span>
+    <span class="ajuda" style="margin:0;flex:1">Clique em Aérea ou Interna na ordem em que as fotos devem aparecer. Clique de novo para tirar.</span>
+    <button class="botao leve pequeno" name="remover" value="1" onclick="return confirm('Remover as fotos que não foram escolhidas?')">Remover não escolhidas</button>
+    <button class="botao destaque">Revisar e gerar</button>
+  </div>
+  <div class="fotos">
+    {% for f in fotos %}
+    <div class="foto {{ f.tipo }}" data-id="{{ f.id }}" data-tipo="{{ f.tipo }}" data-ordem="{{ f.ordem }}">
+      <div class="ordem"><img src="{% url 'foto' f.id 'mini' %}" alt="" loading="lazy"><b hidden></b></div>
+      <div class="escolha">
+        <label><input type="radio" name="tipo_{{ f.id }}" value="aerea" {% if f.tipo == 'aerea' %}checked{% endif %}><span>Aérea</span></label>
+        <label><input type="radio" name="tipo_{{ f.id }}" value="interna" {% if f.tipo == 'interna' %}checked{% endif %}><span>Interna</span></label>
+        <input type="radio" name="tipo_{{ f.id }}" value="" {% if not f.tipo %}checked{% endif %} hidden>
+      </div>
+      <input type="hidden" name="ordem_{{ f.id }}" value="{{ f.ordem }}">
+      <div class="nome" title="{{ f.nome_original }}">{{ f.nome_original }}</div>
+    </div>
+    {% endfor %}
+  </div>
+</form>
+{% else %}
+<div class="caixa vazio">Nenhuma foto enviada ainda.</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  const LIMITE = {{ limite }};
+  const LADO = 2500;
+  const csrf = document.querySelector('#envio [name=csrfmiddlewaretoken]').value;
+  const zona = document.getElementById('envio');
+  const entrada = document.getElementById('arquivos');
+  const estado = document.getElementById('estado');
+  const barra = document.getElementById('progresso');
+
+  async function reduzir(arquivo) {
+    try {
+      const bmp = await createImageBitmap(arquivo, { imageOrientation: 'from-image' });
+      const escala = Math.min(1, LADO / Math.max(bmp.width, bmp.height));
+      if (escala === 1 && arquivo.size < 4 * 1024 * 1024) return arquivo;
+      const c = document.createElement('canvas');
+      c.width = Math.round(bmp.width * escala); c.height = Math.round(bmp.height * escala);
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+      g.drawImage(bmp, 0, 0, c.width, c.height);
+      const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.9));
+      if (!blob) return arquivo;
+      return new File([blob], arquivo.name.replace(/\.(png|jpe?g)$/i, '') + '.jpg', { type: 'image/jpeg' });
+    } catch (e) { return arquivo; }  // o servidor confere e reduz de qualquer jeito
+  }
+
+  async function enviar(lista) {
+    const arquivos = Array.from(lista);
+    if (!arquivos.length) return;
+    barra.style.display = 'block';
+    const erros = [];
+    for (let i = 0; i < arquivos.length; i++) {
+      estado.textContent = `Enviando ${i + 1} de ${arquivos.length}…`;
+      const dados = new FormData();
+      dados.append('fotos', await reduzir(arquivos[i]));
+      try {
+        const r = await fetch(location.href, { method: 'POST', body: dados, headers: { 'X-CSRFToken': csrf, 'X-Requested-With': 'fetch' } });
+        const j = await r.json().catch(() => ({ erros: ['Falha ao enviar ' + arquivos[i].name] }));
+        (j.erros || []).forEach(e => erros.push(e));
+      } catch (e) { erros.push('Falha de conexão ao enviar ' + arquivos[i].name); }
+      barra.firstElementChild.style.width = ((i + 1) / arquivos.length * 100) + '%';
+    }
+    if (erros.length) { alert(erros.join('\n')); }
+    location.reload();
+  }
+
+  entrada.addEventListener('change', () => enviar(entrada.files));
+  ['dragenter', 'dragover'].forEach(ev => zona.addEventListener(ev, e => { e.preventDefault(); zona.classList.add('sobre'); }));
+  ['dragleave', 'drop'].forEach(ev => zona.addEventListener(ev, e => { e.preventDefault(); zona.classList.remove('sobre'); }));
+  zona.addEventListener('drop', e => enviar(e.dataTransfer.files));
+
+  // escolha e ordem
+  const cartoes = Array.from(document.querySelectorAll('.foto'));
+  const ordem = { aerea: [], interna: [] };
+  cartoes.filter(c => c.dataset.tipo).sort((a, b) => a.dataset.ordem - b.dataset.ordem)
+    .forEach(c => ordem[c.dataset.tipo].push(c));
+
+  function desenhar() {
+    cartoes.forEach(c => {
+      const tipo = ordem.aerea.includes(c) ? 'aerea' : ordem.interna.includes(c) ? 'interna' : '';
+      const pos = tipo ? ordem[tipo].indexOf(c) + 1 : 0;
+      c.className = 'foto ' + tipo;
+      c.querySelector(`input[value="${tipo}"]`).checked = true;
+      c.querySelector('input[type=hidden]').value = pos;
+      const selo = c.querySelector('.ordem b');
+      selo.hidden = !tipo; selo.textContent = tipo ? (tipo === 'aerea' ? 'A' : 'I') + pos : '';
+    });
+    ['aerea', 'interna'].forEach(t => {
+      const n = document.getElementById('n-' + t);
+      n.textContent = ordem[t].length; n.className = ordem[t].length === LIMITE ? 'ok' : '';
+    });
+  }
+
+  cartoes.forEach(c => c.querySelectorAll('.escolha label').forEach(rotulo => {
+    rotulo.addEventListener('click', e => {
+      e.preventDefault();
+      const tipo = rotulo.querySelector('input').value;
+      const ja = ordem[tipo].includes(c);
+      ordem.aerea = ordem.aerea.filter(x => x !== c);
+      ordem.interna = ordem.interna.filter(x => x !== c);
+      if (!ja) {
+        if (ordem[tipo].length >= LIMITE) { alert(`Já tem ${LIMITE} fotos ${tipo === 'aerea' ? 'aéreas' : 'internas'}. Tire uma antes.`); desenhar(); return; }
+        ordem[tipo].push(c);
+      }
+      desenhar();
+    });
+  }));
+  if (cartoes.length) desenhar();
+})();
+</script>
+{% endblock %}

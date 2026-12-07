@@ -1,0 +1,17 @@
+{% extends "relatorios/base.html" %}{% load static %}
+{% block titulo %}Entrar{% endblock %}
+{% block corpo %}
+<div class="entrar"><div>
+  <img src="{% static 'relatorios/logo.png' %}" alt="Tavolaro Construtora">
+  <form method="post" class="caixa formulario">{% csrf_token %}
+    <h1>Relatórios de obra</h1>
+    <p class="sub" style="margin-bottom:1rem">Acesso restrito à equipe Tavolaro.</p>
+    {{ form.non_field_errors }}
+    <p>{{ form.username.label_tag }}{{ form.username.errors }}{{ form.username }}</p>
+    <p>{{ form.password.label_tag }}{{ form.password.errors }}{{ form.password }}</p>
+    <input type="hidden" name="next" value="{{ next }}">
+    <button class="botao">Entrar</button>
+    <span class="ajuda" style="margin-top:1rem">Esqueceu a senha? Fale com o administrador.</span>
+  </form>
+</div></div>
+{% endblock %}

@@ -1,0 +1,11 @@
+{% extends "relatorios/base.html" %}{% load static %}
+{% block titulo %}Acesso bloqueado{% endblock %}
+{% block corpo %}
+<div class="entrar"><div>
+  <img src="{% static 'relatorios/logo.png' %}" alt="Tavolaro Construtora">
+  <div class="caixa">
+    <h1>Muitas tentativas</h1>
+    <p>Esse acesso foi bloqueado por 30 minutos depois de várias senhas erradas. Espere e tente de novo, ou fale com o administrador.</p>
+  </div>
+</div></div>
+{% endblock %}

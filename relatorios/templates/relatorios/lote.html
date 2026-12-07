@@ -1,0 +1,24 @@
+{% extends "relatorios/base.html" %}
+{% block titulo %}Gerar todos{% endblock %}
+{% block conteudo %}
+<h1>Gerar todos de uma vez</h1>
+<p class="sub" style="margin-bottom:1rem">Relatórios em preparação com fotos já escolhidas. Marque os que devem ser gerados agora; eles vão para a fila e aparecem no histórico de cada obra assim que ficarem prontos.</p>
+{% if itens %}
+<form method="post">{% csrf_token %}
+<table><thead><tr><th></th><th>Obra</th><th>Data</th><th>Fotos</th><th>Confirmações</th></tr></thead><tbody>
+{% for i in itens %}<tr>
+  <td><input type="checkbox" name="relatorio" value="{{ i.rel.pk }}" {% if i.n_fotos %}checked{% endif %} aria-label="Gerar {{ i.rel.obra }}"></td>
+  <td><a href="{% url 'relatorio_fotos' i.rel.pk %}">{{ i.rel.obra }}</a>{% if i.rel.status == 'erro' %} <span class="selo erro">erro anterior</span>{% endif %}</td>
+  <td>{{ i.rel.data_relatorio|date:"d/m/Y" }}</td>
+  <td>{{ i.n_fotos }}</td>
+  <td>{% for chave, msg in i.pendencias %}<div class="pendencia" style="margin-bottom:.3rem">{{ msg }}
+      <label><input type="checkbox" name="confirmo_{{ i.rel.pk }}_{{ chave }}" value="1"> Estou ciente</label></div>
+    {% empty %}<span class="selo gerado">ok</span>{% endfor %}</td>
+</tr>{% endfor %}
+</tbody></table>
+<p style="margin-top:1rem"><button class="botao destaque">Gerar os marcados</button></p>
+</form>
+{% else %}
+<div class="caixa vazio">Nenhum relatório em preparação. Comece pela planilha da quinzena: ela mostra as obras e o botão de novo relatório para cada uma.</div>
+{% endif %}
+{% endblock %}

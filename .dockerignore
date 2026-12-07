@@ -1,0 +1,6 @@
+.git
+.env
+arquivos_privados
+staticfiles
+prototipo
+**/__pycache__
