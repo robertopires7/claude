@@ -185,7 +185,8 @@ O que o sistema muda: só o trabalho manual. Acabam a planilha de fotos montada 
 1. **Planilhas não são alteradas.** O visual do relatório é modernizado para o cliente entender melhor, mas **títulos, subtítulos, números e textos ficam exatamente como na planilha e no relatório atual**. Nada é calculado nem acrescentado como dado.
 2. **Visual com a paleta do SMIA:** `#4A5A60` (principal), `#F5B54D` (destaque), `#111111` (texto), `#FFFFFF`.
 3. **Logo:** o Roberto envia depois. Até lá a amostra usa um recorte provisório do logo do relatório atual.
-4. **Periodicidade:** um relatório por quinzena para todos os clientes, mas **o sistema não se prende a datas**. Sempre que a Lorena enviar os dados, o relatório é gerado.
+4. **"STATUS CRONOGRAMA" é em dias** (ex.: 132 dias adiantado). O PDF mostra "132 dias".
+5. **Periodicidade:** um relatório por quinzena para todos os clientes, mas **o sistema não se prende a datas**. Sempre que a Lorena enviar os dados, o relatório é gerado.
 
 Consequências no sistema:
 - O relatório é identificado pela **data do relatório** (a "DATA DE ATUALIZAÇÃO" / "DATA" que aparece no PDF), escolhida pela Lorena no envio. Sai a exigência de período início/fim do adendo.

@@ -34,6 +34,7 @@
   .bloco.status { width: 52mm; flex: none; background: var(--prim-escuro); color: #fff; display: flex; flex-direction: column; justify-content: center; margin-bottom: 2.4mm; }
   .bloco.status b { color: rgba(255,255,255,.7); }
   .bloco.status .num { font-size: 30pt; font-weight: 700; line-height: 1; }
+  .bloco.status .num small { font-size: 12pt; font-weight: 600; }
   .pill { display: inline-block; margin-top: 2.5mm; background: var(--acento); color: var(--texto); font-size: 7.5pt;
           font-weight: 700; padding: 1mm 3mm; border-radius: 5mm; letter-spacing: .08em; width: max-content; }
   .pill.atrasado { background: #d9534f; color: #fff; }
@@ -112,7 +113,7 @@
       <div class="bloco"><b>DATA DE ATUALIZAÇÃO</b><span>{{ data_relatorio }}</span></div>
     </div>
     <div class="bloco status"><b>STATUS CRONOGRAMA</b>
-      <span class="num">{{ cab.status_numero }}</span>
+      <span class="num">{{ cab.status_numero }}<small> {{ 'dia' if cab.status_numero in (1, -1) else 'dias' }}</small></span>
       <span class="pill {{ 'atrasado' if cab.status_texto == 'ATRASADO' }}">{{ cab.status_texto }}</span></div>
   </div>
 
