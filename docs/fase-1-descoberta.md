@@ -182,7 +182,7 @@ O que o sistema muda: só o trabalho manual. Acabam a planilha de fotos montada 
 
 ## 10. Decisões do Roberto (07/12/2026)
 
-1. **Planilhas não são alteradas.** O relatório segue exatamente o conteúdo e a estrutura dos relatórios atuais.
+1. **Planilhas não são alteradas.** O visual do relatório é modernizado para o cliente entender melhor, mas **títulos, subtítulos, números e textos ficam exatamente como na planilha e no relatório atual**. Nada é calculado nem acrescentado como dado.
 2. **Visual com a paleta do SMIA:** `#4A5A60` (principal), `#F5B54D` (destaque), `#111111` (texto), `#FFFFFF`.
 3. **Logo:** o Roberto envia depois. Até lá a amostra usa um recorte provisório do logo do relatório atual.
 4. **Periodicidade:** um relatório por quinzena para todos os clientes, mas **o sistema não se prende a datas**. Sempre que a Lorena enviar os dados, o relatório é gerado.

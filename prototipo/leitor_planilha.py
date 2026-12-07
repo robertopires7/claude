@@ -54,6 +54,10 @@ def ler_aba(caminho, nome_aba):
                         escondidas.add((r, c))
 
     linhas = []
+    # título de seção logo acima do cabeçalho da tabela (ex.: "PRIMEIRA ETAPA")
+    acima = _texto(ws.cell(linha_cab - 1, COL_B).value)
+    if isinstance(acima, str) and "ETAPA" in acima.upper():
+        linhas.append({"tipo": "secao", "texto": acima})
     for r in range(linha_cab + 1, ws.max_row + 1):
         b, c, d, e, f = (ws.cell(r, k).value for k in range(COL_B, COL_F + 1))
         b, c = _texto(b), _texto(c)

@@ -9,6 +9,7 @@ import sys
 import jinja2
 import weasyprint
 
+from blocos import montar
 from leitor_planilha import formatar, ler_aba, _rotulo_valor
 
 AQUI = pathlib.Path(__file__).parent
@@ -34,15 +35,15 @@ def main(planilha, aba, pasta_fotos, logo, saida):
     env = jinja2.Environment(loader=jinja2.FileSystemLoader(AQUI / "modelo"), autoescape=True)
     html = env.get_template("relatorio.html").render(
         titulo_arquivo="Amostra",
-        rodape_esq=f"Relatório de evolução de obra · gerado em {data_relatorio}",
+        rodape_esq=f"{cab['obra']}  ·  {data_relatorio}",
         logo=pathlib.Path(logo).resolve().as_uri(),
         cab=cab,
         campos=campos,
-        linhas=dados["linhas"],
+        blocos=montar(dados["linhas"]),
         fmt=formatar,
         data_relatorio=data_relatorio,
         endereco="CONDOMÍNIO BOULEVARD LAGOA, QUADRA XX, LOTE XX, SERRA/ES",
-        engenheiro="DANIEL SANTOS ROSA - CREA ES 44822/D",
+        engenheiro="DANIEL SANTOS ROSA - CREA ES 44822/D (27-99832-1052)",
         aereas=[f.resolve().as_uri() for f in fotos[:6]],
         internas=[f.resolve().as_uri() for f in fotos[6:12]],
     )
