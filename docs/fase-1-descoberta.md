@@ -2,7 +2,7 @@
 
 Data: 07/12/2026 · Revisão 2 (com os arquivos reais)
 Base: comando versão 2 + adendo de histórico por obra.
-Status: **parado, aguardando aprovação do Roberto.** Nenhum código de produto foi escrito.
+Status: **Fase 1 respondida pelo Roberto em 07/12. Fase 2 entregue (PDF de amostra), aguardando aprovação visual.**
 
 > **Regra definida pelo Roberto em 07/12/2026:** as planilhas não são alteradas e o relatório segue **exatamente** o que está nos relatórios atuais. É assim que a Tavolaro trabalha. O sistema só automatiza a montagem; não reinterpreta, não corrige e não resume os dados.
 
@@ -123,12 +123,12 @@ planilhas_enviadas
   enviado_em, enviado_por, abas_lidas (json), erros_validacao (json)
 
 relatorios
-  id, obra_id, periodo_inicio, periodo_fim, planilha_id,
+  id, obra_id, data_relatorio, planilha_id,
   dados_obra (json congelado: cabeçalho e linhas B a F da aba, na ordem e como estão; sem custos),
   engenheiro_snapshot (nome, CREA, telefone no momento do relatório),
   status (pendente | gerado | erro), motivo_erro, pdf, gerado_em, gerado_por, versao_modelo_pdf,
   apagado_em, apagado_por
-  -> (obra_id, periodo_inicio, periodo_fim) único, salvo confirmação
+  -> (obra_id, data_relatorio) único, salvo confirmação
 
 fotos_relatorio
   id, relatorio_id, tipo (aerea | interna), caminho_original, caminho_otimizado, legenda, ordem, hash_sha256
@@ -180,16 +180,22 @@ O que o sistema muda: só o trabalho manual. Acabam a planilha de fotos montada 
 
 ---
 
-## 10. O que ainda falta
+## 10. Decisões do Roberto (07/12/2026)
 
-**Arquivos:**
-1. Logo original (SVG ou PNG transparente) nas duas versões autorizadas.
-2. Se o visual for remodelado: paleta e fontes oficiais. Se for cópia do atual, só o logo basta.
+1. **Planilhas não são alteradas.** O relatório segue exatamente o conteúdo e a estrutura dos relatórios atuais.
+2. **Visual com a paleta do SMIA:** `#4A5A60` (principal), `#F5B54D` (destaque), `#111111` (texto), `#FFFFFF`.
+3. **Logo:** o Roberto envia depois. Até lá a amostra usa um recorte provisório do logo do relatório atual.
+4. **Periodicidade:** um relatório por quinzena para todos os clientes, mas **o sistema não se prende a datas**. Sempre que a Lorena enviar os dados, o relatório é gerado.
 
-**Decisões:**
-1. "Exatamente como está" vale também para o visual, ou só para conteúdo e estrutura?
-2. Planilha uma vez por quinzena (sugestão) ou dentro de cada relatório?
-3. Aceitar HEIC convertendo?
-4. Período: corte nas datas de medição da planilha ou outra regra?
-5. Upload de PDF é para anexar relatórios antigos ao histórico?
-6. Área pública ou só login? Domínio final? Hospedagem?
+Consequências no sistema:
+- O relatório é identificado pela **data do relatório** (a "DATA DE ATUALIZAÇÃO" / "DATA" que aparece no PDF), escolhida pela Lorena no envio. Sai a exigência de período início/fim do adendo.
+- Sem trava e sem selo de "atrasado" no quadro de obras: o cartão mostra só a data do último relatório.
+- Mesmo relatório duas vezes (mesma obra, mesma data): o sistema pede confirmação, como no adendo.
+- Fluxo da quinzena: a Lorena sobe a planilha do Daniel uma vez, escolhe as fotos de cada obra e gera todos os relatórios de uma vez, ou obra por obra.
+
+## 11. O que ainda falta
+
+1. Logo original (SVG ou PNG transparente).
+2. Fonte oficial. A amostra usa Inter como **provisória**; troco quando o kit chegar.
+3. Aprovação visual da amostra (Fase 2).
+4. Abertos, sem urgência: HEIC do iPhone, uso do upload de PDF, domínio e hospedagem.
