@@ -8,7 +8,9 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY . .
-RUN AMBIENTE=desenvolvimento python manage.py collectstatic --noinput
+# Em modo de produção, para gerar o manifesto que o WhiteNoise exige ao servir os estáticos.
+# A SECRET_KEY daqui só existe durante o build; a de verdade vem do ambiente.
+RUN AMBIENTE=producao SECRET_KEY=apenas-para-o-collectstatic python manage.py collectstatic --noinput
 USER app
 EXPOSE 8000
 CMD ["sh", "-c", "python manage.py migrate --noinput && python manage.py garantir_admin && python manage.py processar_fila && gunicorn config.wsgi --bind 0.0.0.0:${PORT:-8000} --workers 1 --threads 4 --timeout 180"]
