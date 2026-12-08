@@ -6,8 +6,9 @@
 <meta name="robots" content="noindex, nofollow">
 <title>{% block titulo %}Relatórios de obra{% endblock %} · Tavolaro</title>
 <link rel="stylesheet" href="{% static 'relatorios/app.css' %}">
+{% block cabeca %}{% endblock %}
 </head>
-<body>
+<body{% block corpo_classe %}{% endblock %}>
 {% block corpo %}
 {% if user.is_authenticated %}<header class="topo"><div class="barra">
   <a href="{% url 'quadro' %}"><img src="{% static 'relatorios/logo.png' %}" alt="Tavolaro Construtora"></a>
@@ -29,6 +30,7 @@
   {% block conteudo %}{% endblock %}
 </main>
 {% endblock %}
+<footer class="rodape">Feito por R2B Agency 2026</footer>
 {% block scripts %}{% endblock %}
 </body>
 </html>

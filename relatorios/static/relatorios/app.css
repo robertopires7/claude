@@ -109,3 +109,4 @@ td.acoes { text-align: right; white-space: nowrap; }
   .filtros form { margin-left: 0; width: 100%; }
   th:nth-child(n+4):not(.acoes), td:nth-child(n+4):not(.acoes) { display: none; }
 }
+.rodape { max-width: 1180px; margin: 0 auto; padding: 1.25rem 1rem 2rem; border-top: 1px solid var(--linha); text-align: center; font-size: .8125rem; color: var(--suave); }

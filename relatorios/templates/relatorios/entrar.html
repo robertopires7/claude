@@ -1,17 +1,43 @@
 {% extends "relatorios/base.html" %}{% load static %}
 {% block titulo %}Entrar{% endblock %}
+{% block cabeca %}<link rel="stylesheet" href="{% static 'relatorios/acesso.css' %}">
+<script src="{% static 'relatorios/acesso.js' %}" data-abertura="{% if form.errors %}nao{% else %}sim{% endif %}"></script>{% endblock %}
+{% block corpo_classe %} class="acesso-corpo"{% endblock %}
 {% block corpo %}
-<div class="entrar"><div>
-  <img src="{% static 'relatorios/logo.png' %}" alt="Tavolaro Construtora">
-  <form method="post" class="caixa formulario">{% csrf_token %}
-    <h1>Relatórios de obra</h1>
-    <p class="sub" style="margin-bottom:1rem">Acesso restrito à equipe Tavolaro.</p>
-    {{ form.non_field_errors }}
-    <p>{{ form.username.label_tag }}{{ form.username.errors }}{{ form.username }}</p>
-    <p>{{ form.password.label_tag }}{{ form.password.errors }}{{ form.password }}</p>
-    <input type="hidden" name="next" value="{{ next }}">
-    <button class="botao">Entrar</button>
-    <span class="ajuda" style="margin-top:1rem">Esqueceu a senha? Fale com o administrador.</span>
-  </form>
-</div></div>
+<div class="acesso">
+  <div class="acesso-fundo" aria-hidden="true">
+    <svg viewBox="0 0 1200 800" preserveAspectRatio="xMidYMax slice">
+      <path d="M-80 520 600 250 1280 520"/>
+      <path d="M-80 640 600 400 1280 640"/>
+      <path class="marcha" d="M-80 760 600 560 1280 760"/>
+    </svg>
+  </div>
+
+  <div class="acesso-marca">
+    <div class="logo-caixa">{% include "relatorios/_logo_tavolaro.svg" %}</div>
+  </div>
+
+  <main class="acesso-painel">
+    <form method="post" class="acesso-form">{% csrf_token %}
+      <h1 class="revela" style="--o:0">Relatórios de obra</h1>
+      <p class="acesso-sub revela" style="--o:1">Acesso restrito à equipe Tavolaro.</p>
+      {% if form.non_field_errors %}<div class="acesso-erro" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+      <div class="campo revela" style="--o:2">
+        <label for="{{ form.username.id_for_label }}">E-mail</label>
+        {{ form.username.errors }}{{ form.username }}
+      </div>
+      <div class="campo revela" style="--o:3">
+        <label for="{{ form.password.id_for_label }}">Senha</label>
+        {{ form.password.errors }}
+        <div class="campo-senha">{{ form.password }}<button type="button" class="ver-senha" aria-pressed="false" hidden>Mostrar</button></div>
+      </div>
+      <input type="hidden" name="next" value="{{ next }}">
+      <button class="acesso-botao revela" style="--o:4">Entrar</button>
+      <p class="acesso-ajuda revela" style="--o:5">Esqueceu a senha? Fale com o administrador.</p>
+    </form>
+  </main>
+
+  <div class="abertura-cota" aria-hidden="true"><span class="cota-linha"><i></i></span><span class="cota-valor">0%</span></div>
+  <button type="button" class="abertura-pular" hidden>Pular abertura</button>
+</div>
 {% endblock %}
