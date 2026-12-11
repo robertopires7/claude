@@ -8,6 +8,7 @@ from django.db.models import Count, Max, Q
 from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 
 from .forms import (
@@ -78,6 +79,7 @@ def robots(request):
 
 @login_required
 def quadro(request):
+    fluxo.limpar_fotos_se_preciso()
     situacao = request.GET.get("situacao", "")
     busca = request.GET.get("q", "").strip()
     gerados = Q(relatorios__status=Relatorio.Status.GERADO, relatorios__apagado_em__isnull=True)
@@ -252,15 +254,18 @@ def relatorio_fotos(request, pk):
             return redirect("relatorio_fotos", pk=rel.pk)
         if "remover" in request.POST:
             for foto in rel.fotos.filter(tipo=""):
-                foto.otimizada.delete(save=False)
-                foto.miniatura.delete(save=False)
-                foto.delete()
+                fluxo.apagar_foto(foto)
             messages.success(request, "Fotos não escolhidas foram removidas.")
             return redirect("relatorio_fotos", pk=rel.pk)
         return redirect("relatorio_revisar", pk=rel.pk)
 
+    fotos = list(rel.fotos.order_by("id"))
+    primeira = min((f.enviada_em for f in fotos), default=None)
     return render(request, "relatorios/relatorio_fotos.html", {
-        "rel": rel, "fotos": rel.fotos.order_by("id"), "limite": settings.FOTOS_POR_TIPO,
+        "rel": rel, "fotos": fotos, "limite": settings.FOTOS_POR_TIPO,
+        "dias_guardadas": settings.FOTOS_DIAS_GUARDADAS,
+        "prazo_novas": fluxo.prazo_das_fotos(timezone.now()),
+        "prazo_atuais": fluxo.prazo_das_fotos(primeira) if primeira else None,
     })
 
 
@@ -309,8 +314,7 @@ def relatorio_descartar(request, pk):
     rel = _rascunho(pk)
     obra_pk = rel.obra_id
     for foto in rel.fotos.all():
-        foto.otimizada.delete(save=False)
-        foto.miniatura.delete(save=False)
+        fluxo.apagar_foto(foto)
     rel.delete()
     messages.success(request, "Relatório em preparação descartado.")
     return redirect("obra", pk=obra_pk)

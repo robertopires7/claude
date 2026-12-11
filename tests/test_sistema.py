@@ -302,3 +302,108 @@ def test_garantir_admin(db, monkeypatch):
     call_command("garantir_admin")  # segunda vez não duplica nem muda a senha
     u = Usuario.objects.get()
     assert u.email == "chefe@teste.local" and u.eh_admin and u.check_password("senha-inicial-forte")
+
+
+# ---------------------------------------------------------------- fotos guardadas por 15 dias
+
+@pytest.mark.django_db
+class TestPrazoDasFotos:
+    def _envelhecer(self, rel, dias):
+        from django.utils import timezone
+
+        rel.fotos.update(enviada_em=timezone.now() - dt.timedelta(days=dias))
+
+    def test_apaga_so_as_fotos_com_mais_de_15_dias(self, obra, planilha, admin):
+        velho = _rascunho_com_fotos(obra, planilha, admin, n=1)
+        novo = _rascunho_com_fotos(obra, planilha, admin, n=1, data=dt.date(2026, 12, 5))
+        self._envelhecer(velho, 16)
+        self._envelhecer(novo, 14)
+        arquivos = [(f.otimizada.storage, f.otimizada.name, f.miniatura.name) for f in velho.fotos.all()]
+        assert fluxo.limpar_fotos_antigas() == 2
+        assert not velho.fotos.exists() and novo.fotos.count() == 2
+        for storage, otimizada, miniatura in arquivos:
+            assert not storage.exists(otimizada) and not storage.exists(miniatura)
+        assert EventoAcesso.objects.filter(acao="limpar_fotos").exists()
+
+    def test_pdf_gerado_continua_e_fila_espera(self, obra, planilha, admin):
+        gerado = fluxo.gerar(_rascunho_com_fotos(obra, planilha, admin), admin)
+        na_fila = _rascunho_com_fotos(obra, planilha, admin, n=1, data=dt.date(2026, 12, 6))
+        Relatorio.objects.filter(pk=na_fila.pk).update(status=Relatorio.Status.NA_FILA)
+        self._envelhecer(gerado, 20)
+        self._envelhecer(na_fila, 20)
+        from django.core.management import call_command
+
+        call_command("limpar_fotos")
+        gerado.refresh_from_db()
+        assert not gerado.fotos.exists() and gerado.pdf.storage.exists(gerado.pdf.name)
+        assert na_fila.fotos.count() == 2
+
+    def test_aviso_aparece_antes_do_envio(self, client, obra, planilha, admin):
+        rel = fluxo.criar_rascunho(obra, dt.date(2026, 12, 4), planilha, admin)
+        client.force_login(admin)
+        pagina = client.get(reverse("relatorio_fotos", args=[rel.pk])).content.decode()
+        assert "As fotos ficam guardadas por 15 dias." in pagina
+        assert pagina.index("aviso-prazo") < pagina.index('id="envio"')
+        assert 'multiple' in pagina and 'accept="image/*"' in pagina
+
+    def test_envio_de_varias_fotos_num_post_so(self, client, obra, planilha, admin):
+        rel = fluxo.criar_rascunho(obra, dt.date(2026, 12, 4), planilha, admin)
+        client.force_login(admin)
+        fotos = [SimpleUploadedFile(f"{i}.jpg", fabrica.foto()) for i in range(5)]
+        client.post(reverse("relatorio_fotos", args=[rel.pk]), {"fotos": fotos})
+        assert rel.fotos.count() == 5
+
+
+# ---------------------------------------------------------------- senha do administrador e confirmação
+
+@pytest.mark.django_db
+class TestSenhas:
+    def test_admin_nova_senha_aplica_uma_vez_e_desbloqueia(self, monkeypatch):
+        from axes.models import AccessAttempt
+        from django.core.management import call_command
+
+        monkeypatch.setenv("ADMIN_EMAIL", "chefe@teste.local")
+        monkeypatch.setenv("ADMIN_SENHA_INICIAL", "senha-inicial-forte")
+        call_command("garantir_admin")
+        AccessAttempt.objects.create(username="chefe@teste.local", ip_address="1.2.3.4", user_agent="x",
+                                     failures_since_start=5, get_data="", post_data="")
+        monkeypatch.setenv("ADMIN_NOVA_SENHA", "nova-senha-do-chefe-9")
+        call_command("garantir_admin")
+        u = Usuario.objects.get()
+        assert u.check_password("nova-senha-do-chefe-9")
+        assert not AccessAttempt.objects.exists()
+        # trocou depois pela tela; reiniciar com a variável esquecida não desfaz
+        u.set_password("trocada-pela-tela-77")
+        u.save()
+        call_command("garantir_admin")
+        u.refresh_from_db()
+        assert u.check_password("trocada-pela-tela-77")
+        assert EventoAcesso.objects.filter(acao="senha_admin_redefinida").count() == 1
+
+    def test_admin_nova_senha_fraca_nao_aplica(self, monkeypatch):
+        from django.core.management import call_command
+
+        monkeypatch.setenv("ADMIN_EMAIL", "chefe@teste.local")
+        monkeypatch.setenv("ADMIN_SENHA_INICIAL", "senha-inicial-forte")
+        monkeypatch.setenv("ADMIN_NOVA_SENHA", "curta")
+        call_command("garantir_admin")
+        assert Usuario.objects.get().check_password("senha-inicial-forte")
+
+    def test_novo_usuario_pede_confirmacao(self, client, admin):
+        client.force_login(admin)
+        dados = {"nome": "Lorena", "email": "lorena2@teste.local", "perfil": "usuario", "pode_cadastrar_obra": "on",
+                 "senha": "senha-da-lorena-123", "senha2": "senha-da-lorena-124"}
+        r = client.post(reverse("usuario_novo"), dados)
+        assert r.status_code == 200 and "não são iguais" in r.content.decode()
+        assert not Usuario.objects.filter(email="lorena2@teste.local").exists()
+        dados["senha2"] = dados["senha"]
+        assert client.post(reverse("usuario_novo"), dados).status_code == 302
+        assert Usuario.objects.get(email="lorena2@teste.local").check_password("senha-da-lorena-123")
+
+    def test_nova_senha_pede_confirmacao(self, client, admin, comum):
+        client.force_login(admin)
+        url = reverse("usuario_senha", args=[comum.pk])
+        assert client.post(url, {"senha": "outra-senha-boa-456", "senha2": "outra-senha-boa-457"}).status_code == 200
+        assert client.post(url, {"senha": "outra-senha-boa-456", "senha2": "outra-senha-boa-456"}).status_code == 302
+        comum.refresh_from_db()
+        assert comum.check_password("outra-senha-boa-456")

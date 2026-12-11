@@ -140,7 +140,9 @@ class AnexoForm(forms.ModelForm):
 
 
 class UsuarioNovoForm(forms.ModelForm):
-    senha = forms.CharField(label="Senha inicial", widget=forms.PasswordInput, help_text="Mínimo de 10 caracteres.")
+    senha = forms.CharField(label="Senha inicial", strip=False, widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}),
+                            help_text="Mínimo de 10 caracteres.")
+    senha2 = forms.CharField(label="Confirme a senha", strip=False, widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}))
 
     class Meta:
         model = Usuario
@@ -154,7 +156,9 @@ class UsuarioNovoForm(forms.ModelForm):
 
     def clean(self):
         dados = super().clean()
-        if dados.get("senha"):
+        if dados.get("senha") and dados.get("senha") != dados.get("senha2"):
+            self.add_error("senha2", "As duas senhas não são iguais. Digite de novo.")
+        elif dados.get("senha"):
             validate_password(dados["senha"], Usuario(email=dados.get("email", ""), nome=dados.get("nome", "")))
         return dados
 
@@ -174,12 +178,21 @@ class UsuarioEditarForm(forms.ModelForm):
 
 
 class RedefinirSenhaForm(forms.Form):
-    senha = forms.CharField(label="Nova senha", widget=forms.PasswordInput, help_text="Mínimo de 10 caracteres.")
+    senha = forms.CharField(label="Nova senha", strip=False, widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}),
+                            help_text="Mínimo de 10 caracteres.")
+    senha2 = forms.CharField(label="Confirme a nova senha", strip=False, widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}))
 
     def __init__(self, *args, usuario=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.usuario = usuario
 
-    def clean_senha(self):
-        validate_password(self.cleaned_data["senha"], self.usuario)
-        return self.cleaned_data["senha"]
+    def clean(self):
+        dados = super().clean()
+        if dados.get("senha") and dados.get("senha") != dados.get("senha2"):
+            self.add_error("senha2", "As duas senhas não são iguais. Digite de novo.")
+        elif dados.get("senha"):
+            try:
+                validate_password(dados["senha"], self.usuario)
+            except forms.ValidationError as erro:
+                self.add_error("senha", erro)
+        return dados

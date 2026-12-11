@@ -51,6 +51,20 @@ Entrar como administrador, ir em **Usuários** e criar:
 
 Passar a senha provisória por um canal seguro e pedir para trocar no primeiro acesso.
 
+## Se o administrador perder a senha
+
+O plano grátis do Render não tem terminal, então a senha é redefinida por uma variável:
+
+1. No Render: serviço `tavolaro-relatorios` → **Environment** → **Add Environment Variable**: nome `ADMIN_NOVA_SENHA`, valor a nova senha (pelo menos 10 caracteres, digitada por você direto no Render).
+2. **Save, rebuild, and deploy**. Ao subir, o sistema troca a senha do e-mail que está em `ADMIN_EMAIL`, tira o bloqueio de tentativas erradas e registra o evento.
+3. Entrar com a nova senha e **apagar** a variável `ADMIN_NOVA_SENHA` no Render.
+
+Cada valor é aplicado uma vez só: se a variável ficar esquecida, uma senha trocada depois pela tela não volta à anterior.
+
+## Fotos
+
+As fotos enviadas ficam guardadas por 15 dias e depois são apagadas automaticamente (ao ligar o sistema e a cada 6 horas de uso). O PDF gerado continua guardado. O prazo está em `FOTOS_DIAS_GUARDADAS`, no `config/settings.py`.
+
 ## Depois, se o cliente comprar
 
 Trocar o serviço do Render para o plano pago (Starter) e acabou a espera da primeira abertura. Nada no sistema muda.

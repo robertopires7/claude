@@ -2,6 +2,8 @@
 import hashlib
 import logging
 import threading
+import time
+from datetime import timedelta
 
 from django.conf import settings
 from django.core.files.base import ContentFile
@@ -149,9 +151,7 @@ def gerar(relatorio, usuario, request=None):
         relatorio.save()
         # fotos enviadas e não escolhidas não fazem parte do relatório
         for f in relatorio.fotos.filter(tipo=""):
-            f.otimizada.delete(save=False)
-            f.miniatura.delete(save=False)
-            f.delete()
+            apagar_foto(f)
         registrar("gerar_pdf", request=request, usuario=usuario, alvo=relatorio, relatorio=relatorio.pk)
     except Exception as erro:  # o relatório fica na lista com o motivo
         log.exception("Erro ao gerar relatório %s", relatorio.pk)
@@ -204,6 +204,61 @@ def processar_fila_em_segundo_plano():
             close_old_connections()
 
     threading.Thread(target=rodar, daemon=True, name="fila-relatorios").start()
+
+
+# ---------------------------------------------------------------- limpeza das fotos
+
+def apagar_foto(foto):
+    """Apaga os arquivos (otimizada e miniatura) e o registro da foto."""
+    for campo in (foto.otimizada, foto.miniatura):
+        if campo.name:
+            campo.delete(save=False)
+    foto.delete()
+
+
+def prazo_das_fotos(enviada_em):
+    """Dia em que uma foto enviada nesse momento será apagada."""
+    return timezone.localdate(enviada_em + timedelta(days=settings.FOTOS_DIAS_GUARDADAS))
+
+
+def limpar_fotos_antigas(agora=None):
+    """Apaga as fotos enviadas há mais de FOTOS_DIAS_GUARDADAS dias.
+    O PDF de quem já foi gerado continua guardado; fotos de relatório na fila esperam a geração."""
+    limite = (agora or timezone.now()) - timedelta(days=settings.FOTOS_DIAS_GUARDADAS)
+    antigas = (FotoRelatorio.objects.filter(enviada_em__lt=limite)
+               .exclude(relatorio__status=Relatorio.Status.NA_FILA))
+    apagadas = 0
+    for foto in antigas.iterator():
+        try:
+            apagar_foto(foto)
+            apagadas += 1
+        except Exception:  # uma foto com problema não impede as outras
+            log.exception("Não consegui apagar a foto %s", foto.pk)
+    if apagadas:
+        registrar("limpar_fotos", alvo=f"{apagadas} foto(s)", quantidade=apagadas, dias=settings.FOTOS_DIAS_GUARDADAS)
+    return apagadas
+
+
+_ultima_limpeza = 0.0
+INTERVALO_LIMPEZA = 6 * 60 * 60  # s
+
+
+def limpar_fotos_se_preciso():
+    """Roda a limpeza em segundo plano, no máximo a cada 6 horas (o plano grátis não tem agendador)."""
+    global _ultima_limpeza
+    if _ultima_limpeza and time.monotonic() - _ultima_limpeza < INTERVALO_LIMPEZA:
+        return
+    _ultima_limpeza = time.monotonic()
+
+    def rodar():
+        try:
+            limpar_fotos_antigas()
+        except Exception:
+            log.exception("Falha na limpeza das fotos antigas")
+        finally:
+            close_old_connections()
+
+    threading.Thread(target=rodar, daemon=True, name="limpeza-fotos").start()
 
 
 # ---------------------------------------------------------------- exclusão

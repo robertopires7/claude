@@ -85,6 +85,13 @@ td.acoes { text-align: right; white-space: nowrap; }
 .contador { position: sticky; top: 0; z-index: 5; background: var(--branco); border: 1px solid var(--linha); border-radius: var(--raio); padding: .75rem 1rem; display: flex; gap: 1.5rem; align-items: center; flex-wrap: wrap; margin-bottom: 1rem; }
 .contador .ok { color: var(--ok); font-weight: 700; }
 .soltar { border: 2px dashed #B9C2C5; border-radius: var(--raio); padding: 1.5rem; text-align: center; background: var(--branco); margin-bottom: 1rem; }
+.soltar .botao { margin-bottom: .6rem; }
+.soltar .ajuda { max-width: 46rem; margin-left: auto; margin-right: auto; }
+.soltar.enviando .botao { opacity: .5; pointer-events: none; }
+.oculto-acessivel { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.aviso-prazo { background: #FFF5E3; border-left: 4px solid var(--destaque); border-radius: 8px; padding: .85rem 1rem; margin-bottom: 1rem; line-height: 1.5; }
+.aviso-prazo strong { display: block; }
+.aviso-prazo .prazo { display: block; margin-top: .3rem; font-weight: 600; }
 .soltar.sobre { border-color: var(--destaque); background: #FFF8EB; }
 .progresso { height: 6px; background: var(--linha); border-radius: 999px; overflow: hidden; margin-top: .75rem; display: none; }
 .progresso div { height: 100%; width: 0; background: var(--destaque); transition: width .2s; }

@@ -171,6 +171,8 @@ TAMANHO_MAX_FOTO = 30 * 1024 * 1024
 TAMANHO_MAX_PLANILHA = 20 * 1024 * 1024
 TAMANHO_MAX_ANEXO = 40 * 1024 * 1024
 FOTOS_POR_TIPO = 6
+# Fotos enviadas são apagadas depois deste prazo para liberar espaço. O PDF gerado continua guardado.
+FOTOS_DIAS_GUARDADAS = 15
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 

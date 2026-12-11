@@ -8,13 +8,20 @@
     <button class="botao leve pequeno">Descartar</button></form>
 </div>
 
+<div class="aviso-prazo" role="note">
+  <strong>As fotos ficam guardadas por {{ dias_guardadas }} dias.</strong>
+  Depois disso são apagadas automaticamente para liberar espaço. O PDF do relatório gerado continua guardado; se o relatório não for gerado nesse prazo, as fotos precisam ser enviadas de novo.
+  <span class="prazo">Fotos enviadas agora ficam até {{ prazo_novas|date:"d/m/Y" }}.{% if prazo_atuais and prazo_atuais != prazo_novas %} As que já estão aqui começam a ser apagadas em {{ prazo_atuais|date:"d/m/Y" }}.{% endif %}</span>
+</div>
+
 <form method="post" enctype="multipart/form-data" id="envio" class="soltar">{% csrf_token %}
-  <strong>Arraste as fotos aqui</strong> ou
-  <label class="botao pequeno" style="margin-left:.4rem">Escolher fotos<input type="file" name="fotos" id="arquivos" multiple accept=".jpg,.jpeg,.png,image/jpeg,image/png" hidden></label>
+  <label class="botao destaque" for="arquivos">Selecionar fotos</label>
+  <input type="file" name="fotos" id="arquivos" multiple accept="image/*" class="oculto-acessivel">
+  <span class="ajuda"><strong>Pode escolher várias de uma vez.</strong> No celular, toque em todas as fotos antes de confirmar. No computador, segure Ctrl (⌘ no Mac) para marcar várias, use Ctrl+A (⌘+A) para todas da pasta, ou arraste as fotos para cá.</span>
   <span class="ajuda">JPG, JPEG ou PNG. As fotos são reduzidas antes do envio para subir rápido, sem perder qualidade no PDF.</span>
   <noscript><button class="botao pequeno" style="margin-top:.5rem">Enviar</button></noscript>
   <div class="progresso" id="progresso"><div></div></div>
-  <div class="ajuda" id="estado"></div>
+  <div class="ajuda" id="estado" aria-live="polite"></div>
 </form>
 
 {% if fotos %}
@@ -57,41 +64,63 @@
   const estado = document.getElementById('estado');
   const barra = document.getElementById('progresso');
 
+  const SIMULTANEAS = 3;
+  let enviando = false;
+
   async function reduzir(arquivo) {
+    const pronto = /^image\/(jpeg|png)$/.test(arquivo.type);
     try {
       const bmp = await createImageBitmap(arquivo, { imageOrientation: 'from-image' });
       const escala = Math.min(1, LADO / Math.max(bmp.width, bmp.height));
-      if (escala === 1 && arquivo.size < 4 * 1024 * 1024) return arquivo;
+      if (pronto && escala === 1 && arquivo.size < 4 * 1024 * 1024) return arquivo;
       const c = document.createElement('canvas');
       c.width = Math.round(bmp.width * escala); c.height = Math.round(bmp.height * escala);
       const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
       g.drawImage(bmp, 0, 0, c.width, c.height);
       const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.9));
       if (!blob) return arquivo;
-      return new File([blob], arquivo.name.replace(/\.(png|jpe?g)$/i, '') + '.jpg', { type: 'image/jpeg' });
+      // HEIC do iPhone e outros formatos que o navegador abre viram JPEG aqui
+      return new File([blob], arquivo.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' });
     } catch (e) { return arquivo; }  // o servidor confere e reduz de qualquer jeito
+  }
+
+  async function enviarUma(arquivo, erros) {
+    const dados = new FormData();
+    dados.append('fotos', await reduzir(arquivo));
+    try {
+      const r = await fetch(location.href, { method: 'POST', body: dados, headers: { 'X-CSRFToken': csrf, 'X-Requested-With': 'fetch' } });
+      const j = await r.json().catch(() => ({ erros: ['Falha ao enviar ' + arquivo.name] }));
+      (j.erros || []).forEach(e => erros.push(e));
+    } catch (e) { erros.push('Falha de conexão ao enviar ' + arquivo.name); }
   }
 
   async function enviar(lista) {
     const arquivos = Array.from(lista);
-    if (!arquivos.length) return;
+    if (!arquivos.length || enviando) return;
+    enviando = true;
+    zona.classList.add('enviando');
     barra.style.display = 'block';
     const erros = [];
-    for (let i = 0; i < arquivos.length; i++) {
-      estado.textContent = `Enviando ${i + 1} de ${arquivos.length}…`;
-      const dados = new FormData();
-      dados.append('fotos', await reduzir(arquivos[i]));
-      try {
-        const r = await fetch(location.href, { method: 'POST', body: dados, headers: { 'X-CSRFToken': csrf, 'X-Requested-With': 'fetch' } });
-        const j = await r.json().catch(() => ({ erros: ['Falha ao enviar ' + arquivos[i].name] }));
-        (j.erros || []).forEach(e => erros.push(e));
-      } catch (e) { erros.push('Falha de conexão ao enviar ' + arquivos[i].name); }
-      barra.firstElementChild.style.width = ((i + 1) / arquivos.length * 100) + '%';
+    let proxima = 0, prontas = 0;
+    const mostrar = () => {
+      estado.textContent = `Enviando ${arquivos.length} foto(s): ${prontas} pronta(s). Não feche esta página.`;
+      barra.firstElementChild.style.width = (prontas / arquivos.length * 100) + '%';
+    };
+    mostrar();
+    async function trabalhador() {
+      while (proxima < arquivos.length) {
+        const arquivo = arquivos[proxima++];
+        await enviarUma(arquivo, erros);
+        prontas++; mostrar();
+      }
     }
-    if (erros.length) { alert(erros.join('\n')); }
+    await Promise.all(Array.from({ length: Math.min(SIMULTANEAS, arquivos.length) }, trabalhador));
+    enviando = false;
+    if (erros.length) { alert(`${arquivos.length - erros.length} de ${arquivos.length} foto(s) enviada(s). Não foram enviadas:\n\n` + erros.join('\n')); }
     location.reload();
   }
 
+  window.addEventListener('beforeunload', e => { if (enviando) { e.preventDefault(); e.returnValue = ''; } });
   entrada.addEventListener('change', () => enviar(entrada.files));
   ['dragenter', 'dragover'].forEach(ev => zona.addEventListener(ev, e => { e.preventDefault(); zona.classList.add('sobre'); }));
   ['dragleave', 'drop'].forEach(ev => zona.addEventListener(ev, e => { e.preventDefault(); zona.classList.remove('sobre'); }));
