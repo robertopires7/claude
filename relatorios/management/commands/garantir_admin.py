@@ -8,6 +8,7 @@ from django.core.exceptions import ValidationError
 from django.core.management.base import BaseCommand
 
 from relatorios.models import EventoAcesso, Usuario
+from relatorios.permissoes import liberar_tentativas
 from relatorios.servicos.fluxo import registrar
 
 
@@ -49,8 +50,7 @@ class Command(BaseCommand):
         usuario.set_password(nova)
         usuario.is_active = True
         usuario.save(update_fields=["password", "is_active"])
-        from axes.utils import reset
-
-        reset(username=email)  # tira o bloqueio de tentativas erradas, se houver
+        liberadas = liberar_tentativas(email)  # tira o bloqueio de tentativas erradas, em qualquer grafia do e-mail
         registrar("senha_admin_redefinida", usuario=usuario, alvo=email, marca=marca, origem="ADMIN_NOVA_SENHA")
-        self.stdout.write(f"Senha de {email} redefinida. Apague ADMIN_NOVA_SENHA no Render.")
+        self.stdout.write(f"Senha de {email} redefinida ({liberadas} bloqueio(s) de tentativas liberado(s)). "
+                          "Apague ADMIN_NOVA_SENHA no Render.")

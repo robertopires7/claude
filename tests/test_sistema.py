@@ -407,3 +407,40 @@ class TestSenhas:
         assert client.post(url, {"senha": "outra-senha-boa-456", "senha2": "outra-senha-boa-456"}).status_code == 302
         comum.refresh_from_db()
         assert comum.check_password("outra-senha-boa-456")
+
+
+# ---------------------------------------------------------------- bloqueio por tentativas: e-mail em qualquer grafia
+
+@pytest.mark.django_db
+class TestBloqueioPorEmail:
+    def _errar(self, client, email, vezes=5):
+        for _ in range(vezes):
+            client.post(reverse("entrar"), {"username": email, "password": "errada"})
+
+    def test_maiusculas_e_espacos_contam_como_o_mesmo_email(self, client, comum):
+        self._errar(client, "  LORENA@Teste.Local ")
+        r = client.post(reverse("entrar"), {"username": comum.email, "password": SENHA})
+        assert r.status_code == 429
+
+    def test_maiusculas_nao_atrapalham_quem_acerta(self, client, comum):
+        r = client.post(reverse("entrar"), {"username": "Lorena@Teste.LOCAL", "password": SENHA})
+        assert r.status_code == 302
+
+    def test_nova_senha_pelo_admin_desbloqueia(self, client, admin, comum):
+        self._errar(client, "Lorena@teste.local")
+        client.force_login(admin)
+        client.post(reverse("usuario_senha", args=[comum.pk]), {"senha": "outra-senha-boa-456", "senha2": "outra-senha-boa-456"})
+        client.logout()
+        r = client.post(reverse("entrar"), {"username": comum.email, "password": "outra-senha-boa-456"})
+        assert r.status_code == 302
+
+    def test_liberar_tentativas_pega_grafia_antiga(self):
+        from axes.models import AccessAttempt
+
+        from relatorios.permissoes import liberar_tentativas
+
+        for nome in ("Chefe@Teste.local", " chefe@teste.local", "outra@teste.local"):
+            AccessAttempt.objects.create(username=nome, ip_address="1.2.3.4", user_agent=nome, failures_since_start=5,
+                                         get_data="", post_data="")
+        assert liberar_tentativas("chefe@teste.local") == 2
+        assert list(AccessAttempt.objects.values_list("username", flat=True)) == ["outra@teste.local"]

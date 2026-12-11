@@ -105,6 +105,7 @@ AXES_LOCKOUT_PARAMETERS = [["username", "ip_address"]]
 AXES_RESET_ON_SUCCESS = True
 AXES_LOCKOUT_TEMPLATE = "relatorios/bloqueado.html"
 AXES_USERNAME_FORM_FIELD = "username"
+AXES_USERNAME_CALLABLE = "relatorios.permissoes.email_das_tentativas"
 
 # Sessão: expira em 8 horas e ao fechar o navegador.
 SESSION_COOKIE_AGE = 8 * 60 * 60

@@ -16,7 +16,7 @@ from .forms import (
     RedefinirSenhaForm, UsuarioEditarForm, UsuarioNovoForm,
 )
 from .models import Anexo, Engenheiro, EventoAcesso, FotoRelatorio, Obra, PlanilhaEnviada, Relatorio, Usuario
-from .permissoes import cadastra_obras, so_admin
+from .permissoes import cadastra_obras, liberar_tentativas, so_admin
 from .servicos import fluxo
 from .servicos.fotos import FotoInvalida, processar
 from .servicos.planilha import PlanilhaInvalida, campos_cabecalho, montar_blocos
@@ -442,8 +442,9 @@ def usuario_senha(request, pk):
     if request.method == "POST" and form.is_valid():
         usuario.set_password(form.cleaned_data["senha"])
         usuario.save(update_fields=["password"])
+        liberar_tentativas(usuario.email)  # quem estava bloqueado por erros já pode entrar com a senha nova
         fluxo.registrar("senha_redefinida", request, alvo=usuario.email)
-        messages.success(request, "Senha redefinida.")
+        messages.success(request, "Senha redefinida. Se a pessoa estava bloqueada por tentativas erradas, já pode entrar.")
         return redirect("usuarios")
     return render(request, "relatorios/form.html", {"form": form, "titulo": f"Nova senha para {usuario.email}"})
 
