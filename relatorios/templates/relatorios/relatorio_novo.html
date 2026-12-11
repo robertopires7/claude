@@ -1,0 +1,11 @@
+{% extends "relatorios/base.html" %}
+{% block titulo %}Novo relatório · {{ obra }}{% endblock %}
+{% block conteudo %}
+<p><a href="{% url 'obra' obra.pk %}">← {{ obra }}</a></p>
+<h1>Novo relatório</h1>
+<p class="sub">{{ obra }} · aba "{{ obra.aba_planilha }}" da planilha. Passo 1 de 3: data e planilha.</p>
+<form method="post" enctype="multipart/form-data" class="caixa formulario" style="margin-top:1rem;max-width:640px">{% csrf_token %}
+  {{ form.as_p }}
+  <button class="botao destaque">Continuar para as fotos</button>
+</form>
+{% endblock %}

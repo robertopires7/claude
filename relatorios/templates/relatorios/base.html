@@ -1,0 +1,36 @@
+{% load static %}<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>{% block titulo %}Relatórios de obra{% endblock %} · Tavolaro</title>
+<link rel="stylesheet" href="{% static 'relatorios/app.css' %}">
+{% block cabeca %}{% endblock %}
+</head>
+<body{% block corpo_classe %}{% endblock %}>
+{% block corpo %}
+{% if user.is_authenticated %}<header class="topo"><div class="barra">
+  <a href="{% url 'quadro' %}"><img src="{% static 'relatorios/logo.png' %}" alt="Tavolaro Construtora"></a>
+  {% with n=request.resolver_match.url_name %}
+  <nav>
+    <a href="{% url 'quadro' %}" class="{% if n == 'quadro' or n == 'obra' %}ativo{% endif %}">Obras</a>
+    <a href="{% url 'planilhas' %}" class="{% if n == 'planilhas' or n == 'planilha' %}ativo{% endif %}">Planilhas</a>
+    <a href="{% url 'lote' %}" class="{% if n == 'lote' %}ativo{% endif %}">Gerar todos</a>
+    {% if user.cadastra_obras %}<a href="{% url 'engenheiros' %}" class="{% if n == 'engenheiros' %}ativo{% endif %}">Engenheiros</a>{% endif %}
+    {% if user.eh_admin %}<a href="{% url 'usuarios' %}" class="{% if n == 'usuarios' %}ativo{% endif %}">Usuários</a>
+    <a href="{% url 'eventos' %}" class="{% if n == 'eventos' %}ativo{% endif %}">Registro</a>{% endif %}
+  </nav>
+  {% endwith %}
+  <div class="quem"><a href="{% url 'trocar_senha' %}" title="Trocar minha senha">{{ user.nome|default:user.email }}</a>
+    <form method="post" action="{% url 'sair' %}">{% csrf_token %}<button>Sair</button></form></div>
+</div></header>{% endif %}
+<main>
+  {% if messages %}<ul class="avisos">{% for m in messages %}<li class="{{ m.tags }}">{{ m }}</li>{% endfor %}</ul>{% endif %}
+  {% block conteudo %}{% endblock %}
+</main>
+{% endblock %}
+<footer class="rodape">Feito por R2B Agency 2026</footer>
+{% block scripts %}{% endblock %}
+</body>
+</html>

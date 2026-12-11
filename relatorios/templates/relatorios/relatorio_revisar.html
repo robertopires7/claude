@@ -1,0 +1,41 @@
+{% extends "relatorios/base.html" %}
+{% block titulo %}Revisar · {{ rel.obra }}{% endblock %}
+{% block conteudo %}
+<p><a href="{% url 'relatorio_fotos' rel.pk %}">← Fotos</a></p>
+<div class="cabeca"><div><h1>Revisar e gerar</h1>
+  <p class="sub">{{ rel.obra }} · {{ rel.data_relatorio|date:"d/m/Y" }}. Passo 3 de 3.</p></div>
+  <a class="botao leve" href="{% url 'relatorio_previa' rel.pk %}" target="_blank" rel="noopener">Ver prévia do PDF</a></div>
+
+<div class="duas">
+  <div class="caixa">
+    <dl class="dados">
+      <dt>Obra (como está na planilha)</dt><dd>{{ cab.obra|default:"—" }}</dd>
+      <dt>Endereço</dt><dd>{{ rel.endereco_texto }}</dd>
+      <dt>Engenheiro responsável</dt><dd>{{ rel.engenheiro_texto }}</dd>
+      {% for rotulo, valor in campos %}<dt>{{ rotulo }}</dt><dd>{{ valor|default:"—" }}</dd>{% endfor %}
+      <dt>Etapas no cronograma</dt><dd>{{ n_etapas }}</dd>
+      <dt>Planilha usada</dt><dd>{{ rel.planilha }}</dd>
+    </dl>
+    <h2>Aéreas ({{ aereas|length }})</h2>
+    <div class="mini-fotos">{% for f in aereas %}<img src="{% url 'foto' f.id 'mini' %}" alt="">{% empty %}<span class="sub">Nenhuma.</span>{% endfor %}</div>
+    <h2>Internas ({{ internas|length }})</h2>
+    <div class="mini-fotos">{% for f in internas %}<img src="{% url 'foto' f.id 'mini' %}" alt="">{% empty %}<span class="sub">Nenhuma.</span>{% endfor %}</div>
+  </div>
+
+  <form method="post" class="caixa">{% csrf_token %}
+    {% if pendencias %}
+      <strong>Antes de gerar, confirme:</strong>
+      <div style="margin-top:.6rem">
+      {% for chave, msg in pendencias %}
+        <div class="pendencia">{{ msg }}
+          <label><input type="checkbox" name="confirmo_{{ chave }}" value="1" {% if chave in rel.confirmacoes %}checked{% endif %}> Estou ciente, pode gerar assim.</label></div>
+      {% endfor %}
+      </div>
+    {% else %}
+      <p>Tudo certo: {{ aereas|length }} fotos aéreas, {{ internas|length }} internas e a planilha sem avisos.</p>
+    {% endif %}
+    <p class="ajuda">Depois de gerado, o relatório fica no histórico da obra e não muda mais.</p>
+    <button class="botao destaque" style="width:100%">Gerar relatório</button>
+  </form>
+</div>
+{% endblock %}

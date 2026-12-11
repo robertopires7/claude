@@ -1,0 +1,53 @@
+{% extends "relatorios/base.html" %}
+{% block titulo %}Obras{% endblock %}
+{% block conteudo %}
+<div class="cabeca">
+  <div><h1>Obras</h1>
+    <p class="sub">{% if planilha %}Última planilha: {{ planilha.nome_original }}, enviada em {{ planilha.enviada_em|date:"d/m/Y H:i" }}.{% else %}Nenhuma planilha enviada ainda.{% endif %}</p></div>
+  <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+    <a class="botao destaque" href="{% url 'planilhas' %}">Enviar planilha da quinzena</a>
+    {% if user.cadastra_obras %}<a class="botao leve" href="{% url 'obra_nova' %}">Nova obra</a>{% endif %}
+  </div>
+</div>
+
+{% if em_preparo %}
+<div class="caixa" style="margin-bottom:1.25rem">
+  <strong>Relatórios em preparação</strong>
+  <table style="margin-top:.6rem">
+    {% for r in em_preparo %}<tr>
+      <td>{{ r.obra }}</td><td>{{ r.data_relatorio|date:"d/m/Y" }}</td>
+      <td><span class="selo {{ r.status }}">{{ r.get_status_display }}</span></td>
+      <td class="acoes">{% if r.status != 'na_fila' %}<a href="{% url 'relatorio_fotos' r.pk %}">Continuar</a>{% endif %}</td>
+    </tr>{% endfor %}
+  </table>
+  <p style="margin:.75rem 0 0"><a class="botao pequeno" href="{% url 'lote' %}">Gerar todos de uma vez</a></p>
+</div>
+{% endif %}
+
+<div class="filtros">
+  <a href="?{% if busca %}q={{ busca|urlencode }}{% endif %}" class="{% if not situacao %}ativo{% endif %}">Todas</a>
+  {% for valor, nome in situacoes %}<a href="?situacao={{ valor }}{% if busca %}&q={{ busca|urlencode }}{% endif %}" class="{% if situacao == valor %}ativo{% endif %}">{{ nome }}</a>{% endfor %}
+  <form method="get">{% if situacao %}<input type="hidden" name="situacao" value="{{ situacao }}">{% endif %}
+    <input type="search" name="q" value="{{ busca }}" placeholder="Buscar obra ou cliente" aria-label="Buscar">
+    <button class="botao pequeno">Buscar</button></form>
+</div>
+
+{% if obras %}
+<div class="grade">
+  {% for o in obras %}
+  <a class="cartao" href="{% url 'obra' o.pk %}">
+    {% if o.foto_capa %}<div class="capa" style="background-image:url('{% url 'obra_capa' o.pk %}')"></div>
+    {% else %}<div class="capa">sem foto de capa</div>{% endif %}
+    <div class="corpo">
+      <h3>{{ o.nome }}</h3>
+      <div class="meta">{{ o.cliente }}{% if o.quadra_lote %} · {{ o.quadra_lote }}{% endif %}</div>
+      <div class="meta" style="margin:.5rem 0">{% if o.ultimo %}Último relatório: {{ o.ultimo|date:"d/m/Y" }} · {{ o.total }} no total{% else %}Nenhum relatório ainda{% endif %}</div>
+      <span class="selo {{ o.situacao }}">{{ o.get_situacao_display }}</span>
+    </div>
+  </a>
+  {% endfor %}
+</div>
+{% else %}
+<div class="caixa vazio">{% if busca or situacao %}Nenhuma obra encontrada com esse filtro.{% else %}Nenhuma obra cadastrada ainda.{% endif %}</div>
+{% endif %}
+{% endblock %}

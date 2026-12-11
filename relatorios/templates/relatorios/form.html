@@ -1,0 +1,11 @@
+{% extends "relatorios/base.html" %}
+{% block titulo %}{{ titulo }}{% endblock %}
+{% block conteudo %}
+<p><a href="javascript:history.back()">← Voltar</a></p>
+<h1>{{ titulo }}</h1>
+{% if ajuda %}<p class="sub">{{ ajuda }}</p>{% endif %}
+<form method="post" class="caixa formulario" style="margin-top:1rem;max-width:640px" {% if multipart %}enctype="multipart/form-data"{% endif %}>{% csrf_token %}
+  {{ form.as_p }}
+  <button class="botao">Salvar</button>
+</form>
+{% endblock %}
